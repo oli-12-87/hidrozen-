@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#F4F4F4] text-[#4A4A4A]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HIDROZEN Tezoquipa, Atitalaquia - Sistema Interactivo de Agua Potable y GIS</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        deep: '#1A5F9E',      /* Azul Profundo (Dominante) */
+                        sky: '#69A9D9',       /* Azul Claro (Secundario) */
+                        salmon: '#FF7E6B',    /* Salmón (Acento / CTA) */
+                        neutralBg: '#F4F4F4', /* Neutro Claro */
+                        neutralText: '#4A4A4A'/* Neutro Oscuro */
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Leaflet.js Maps CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Hoja de Estilos Separada -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="h-full flex flex-col custom-scrollbar overflow-x-hidden bg-[#F4F4F4] text-[#4A4A4A]">
+
+    <!-- PANTALLA DE CARGA INICIAL (SPLASH SCREEN) -->
+    <div id="splashLoader" class="fixed inset-0 z-[9999] bg-gradient-to-br from-[#103c66] via-[#1A5F9E] to-[#2c7bc2] flex flex-col items-center justify-center p-6 text-white select-none">
+        <div class="max-w-sm w-full flex flex-col items-center text-center space-y-6">
+            <div class="relative">
+                <div class="w-24 h-24 rounded-3xl bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center shadow-2xl loader-ripple">
+                    <i class="fa-solid fa-droplet text-5xl text-white drop-shadow-md"></i>
+                </div>
+                <span class="absolute -bottom-2 -right-2 w-8 h-8 rounded-xl bg-salmon text-white flex items-center justify-center shadow-lg text-xs font-black">
+                    <i class="fa-solid fa-satellite"></i>
+                </span>
+            </div>
+
+            <div class="space-y-1.5">
+                <h1 class="text-3xl sm:text-4xl font-black tracking-widest text-white">HIDROZEN</h1>
+                <p class="text-xs font-bold tracking-[0.22em] text-sky uppercase">Tezoquipa, Atitalaquia, Hgo. • GIS</p>
+            </div>
+
+            <div class="w-full space-y-2 pt-2">
+                <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden p-0.5 border border-white/20">
+                    <div id="loaderProgressBar" class="h-full bg-gradient-to-r from-sky via-white to-salmon rounded-full transition-all duration-200" style="width: 12%;"></div>
+                </div>
+                <div class="flex justify-between items-center text-[11px] font-semibold text-slate-200">
+                    <span id="loaderStatusText">Inicializando plataforma hidráulica...</span>
+                    <span id="loaderPercentText" class="font-mono font-bold text-white">12%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="absolute bottom-6 text-[11px] text-white/60 font-medium">
+            Comité de Agua Potable Tezoquipa, Atitalaquia • Versión 2026
+        </div>
+    </div>
+
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('landing')">
+                <div class="w-12 h-12 rounded-2xl bg-deep flex items-center justify-center shadow-md shadow-deep/20">
+                    <i class="fa-solid font-bold fa-droplet text-white text-2xl animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-xl tracking-wider text-deep">HIDROZEN</h1>
+                    <p class="text-xs text-sky font-bold tracking-widest uppercase">Tezoquipa, Atitalaquia, Hgo.</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div id="roleBadge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 border border-slate-200 text-deep">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span id="roleBadgeText">Invitado</span>
+                </div>
+
+                <button id="btnNavRegister" onclick="openRegisterModal()" class="flex items-center gap-2.5 bg-salmon hover:bg-[#e66c59] text-white font-bold px-4 py-2.5 rounded-2xl shadow-lg shadow-salmon/25 transition-all duration-200 transform hover:-translate-y-0.5 text-sm">
+                    <i class="fa-solid fa-file-signature"></i>
+                    <span class="hidden sm:inline">Solicitar Contrato / Registrarse</span>
+                    <span class="sm:hidden">Registrarse</span>
+                </button>
+
+                <button id="btnNavCitizenLogin" onclick="openCitizenLoginModal()" class="flex items-center gap-2 bg-white hover:bg-slate-50 text-deep font-bold px-4 py-2.5 rounded-2xl border border-slate-300 shadow-sm transition text-sm">
+                    <i class="fa-solid fa-user-lock text-sky"></i>
+                    <span>Ya tengo cuenta</span>
+                </button>
+
+                <button id="btnCitizenLogout" onclick="handleCitizenLogout()" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold px-4 py-2.5 rounded-xl border border-rose-200 transition flex items-center gap-2 text-sm">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Salir de mi cuenta</span>
+                </button>
+
+                <button id="btnLoginLogout" onclick="handleAuthAction()" class="bg-deep hover:bg-[#14497b] text-white font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2 text-sm shadow-sm">
+                    <i class="fa-solid fa-shield-halved text-sky" id="loginIcon"></i>
+                    <span id="loginText">Acceso Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 relative">
+
+        <!-- SECCIÓN 1: LANDING / INICIO PÚBLICO -->
+        <section id="view-landing" class="min-h-[calc(100vh-5rem)] flex flex-col">
+            <div class="hero-light-bg py-12 px-4 sm:px-6 lg:px-8">
+                <div class="max-w-5xl mx-auto text-center space-y-6">
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 border border-white/40 text-deep text-sm font-bold backdrop-blur-md shadow-md">
+                        <i class="fa-solid fa-circle-check text-emerald-600"></i> Sistema de Agua Potable Tezoquipa, Atitalaquia, Hidalgo
+                    </div>
+
+                    <h1 class="text-4xl sm:text-6xl font-black text-white tracking-tight leading-tight drop-shadow-md">
+                        Agua Potable para <span class="text-sky underline font-extrabold">Tezoquipa</span>
+                    </h1>
+                    
+                    <p class="text-lg sm:text-xl text-slate-100 max-w-3xl mx-auto font-medium leading-relaxed drop-shadow">
+                        Plataforma oficial HIDROZEN de atención ciudadana en Tezoquipa, Atitalaquia: consulta de consumo, pagos en línea, reportes de fugas 24/7 y mapa satelital GIS.
+                    </p>
+
+                    <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
+                        <button onclick="openRegisterModal()" class="w-full sm:w-auto flex items-center justify-center gap-3 bg-salmon hover:bg-[#e66c59] text-white text-lg font-bold px-8 py-4 rounded-2xl shadow-2xl shadow-salmon/40 transform hover:-translate-y-1 transition duration-200">
+                            <i class="fa-solid fa-file-signature text-2xl"></i>
+                            <span>Solicitar Contrato / Registrarse</span>
+                        </button>
+                        
+                        <button onclick="openCitizenLoginModal()" class="w-full sm:w-auto flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-deep text-lg font-bold px-8 py-4 rounded-2xl shadow-2xl transform hover:-translate-y-1 transition duration-200">
+                            <i class="fa-solid fa-right-to-bracket text-sky text-xl"></i>
+                            <span>Ya tengo cuenta / Iniciar Sesión</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 text-left">
+                        <div class="bg-white/95 border border-slate-200 p-5 rounded-2xl shadow-lg backdrop-blur-md">
+                            <div class="w-10 h-10 rounded-xl bg-deep/10 flex items-center justify-center text-deep mb-3">
+                                <i class="fa-solid fa-droplet text-xl"></i>
+                            </div>
+                            <h3 class="text-deep font-bold">Pozo Principal Tezoquipa</h3>
+                            <p class="text-xs text-[#4A4A4A] mt-1">Atitalaquia, Hgo. • Operando al 98% • Presión 3.2 Bar</p>
+                        </div>
+
+                        <div class="bg-white/95 border border-slate-200 p-5 rounded-2xl shadow-lg backdrop-blur-md">
+                            <div class="w-10 h-10 rounded-xl bg-sky/20 flex items-center justify-center text-deep mb-3">
+                                <i class="fa-solid fa-map-location-dot text-xl"></i>
+                            </div>
+                            <h3 class="text-deep font-bold">GIS Satelital y Vista de Calle</h3>
+                            <p class="text-xs text-[#4A4A4A] mt-1">Ubica cualquier calle de Tezoquipa, Atitalaquia en 360°.</p>
+                        </div>
+
+                        <div class="bg-white/95 border border-slate-200 p-5 rounded-2xl shadow-lg backdrop-blur-md">
+                            <div class="w-10 h-10 rounded-xl bg-salmon/20 flex items-center justify-center text-salmon mb-3">
+                                <i class="fa-solid fa-clock-rotate-left text-xl"></i>
+                            </div>
+                            <h3 class="text-deep font-bold">Atención de Fugas 24/7</h3>
+                            <p class="text-xs text-[#4A4A4A] mt-1">Reporta abajo sin necesidad de iniciar sesión.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN DIRECTA EN EL INICIO: REPORTE DE FUGAS O FALLAS -->
+            <div class="max-w-7xl mx-auto w-full py-10 px-4 sm:px-6 lg:px-8 space-y-6">
+                <div class="text-center sm:text-left">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-salmon/15 text-salmon text-xs font-extrabold uppercase tracking-wider">
+                        <i class="fa-solid fa-bolt"></i> Atención Inmediata Sin Registro • Tezoquipa, Atitalaquia
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-black text-deep mt-2">Reportar Fuga o Falla en la Red Pública</h2>
+                    <p class="text-xs sm:text-sm text-[#4A4A4A]">Completa los datos para enviar una cuadrilla de inmediato a calles de Tezoquipa, Atitalaquia, Hidalgo.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 flex flex-col justify-between space-y-4 shadow-md">
+                        <div>
+                            <div class="border-b border-slate-100 pb-3 mb-4">
+                                <h3 class="text-xl font-black text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-triangle-exclamation text-salmon"></i>
+                                    Reportar Fuga o Falla
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A] mt-0.5">Enviado directamente a las cuadrillas de HIDROZEN.</p>
+                            </div>
+
+                            <form id="landingLeakForm" onsubmit="handleLeakSubmitFromContext(event, 'landing')" class="space-y-3.5" novalidate>
+                                <div class="space-y-2">
+                                    <label class="block text-xs font-bold text-[#4A4A4A]">Nombre Completo (Mayúsculas automáticas, máx. 15 letras) <span class="text-rose-500">*</span></label>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <div>
+                                            <div class="flex justify-between items-center mb-0.5">
+                                                <span class="text-[10px] font-bold text-slate-500">Nombre(s) *</span>
+                                                <span id="cnt-landingLeakFirstName" class="text-[9px] font-mono text-slate-400">0/15</span>
+                                            </div>
+                                            <input type="text" id="landingLeakFirstName" maxlength="15" onkeydown="handleEnterLeakNext(event, 'landingLeakLastName1', 'firstName')" oninput="handleLeakUpperLetterInput(this, 'firstName')" required placeholder="JUAN CARLOS" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                                            <p id="err-landingLeakFirstName" class="hidden text-[10px] text-rose-600 font-bold mt-0.5 leading-tight"><span></span></p>
+                                        </div>
+
+                                        <div>
+                                            <div class="flex justify-between items-center mb-0.5">
+                                                <span class="text-[10px] font-bold text-slate-500">1er Apellido *</span>
+                                                <span id="cnt-landingLeakLastName1" class="text-[9px] font-mono text-slate-400">0/15</span>
+                                            </div>
+                                            <input type="text" id="landingLeakLastName1" maxlength="15" onkeydown="handleEnterLeakNext(event, 'landingLeakLastName2', 'lastName1')" oninput="handleLeakUpperLetterInput(this, 'lastName1')" required placeholder="PÉREZ" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                                            <p id="err-landingLeakLastName1" class="hidden text-[10px] text-rose-600 font-bold mt-0.5 leading-tight"><span></span></p>
+                                        </div>
+
+                                        <div>
+                                            <div class="flex justify-between items-center mb-0.5">
+                                                <span class="text-[10px] font-bold text-slate-500">2do Apellido</span>
+                                                <span id="cnt-landingLeakLastName2" class="text-[9px] font-mono text-slate-400">0/15</span>
+                                            </div>
+                                            <input type="text" id="landingLeakLastName2" maxlength="15" onkeydown="handleEnterLeakNext(event, 'landingLeakPhone', 'lastName2')" oninput="handleLeakUpperLetterInput(this, 'lastName2')" placeholder="GÓMEZ" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                                            <p id="err-landingLeakLastName2" class="hidden text-[10px] text-rose-600 font-bold mt-0.5 leading-tight"><span></span></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-[#4A4A4A] mb-1">Teléfono de México (+52) <span class="text-rose-500">*</span></label>
+                                    <div class="flex items-stretch">
+                                        <span class="inline-flex items-center gap-1.5 px-3 bg-deep text-white font-bold text-xs rounded-l-2xl border border-deep select-none">
+                                            🇲🇽 +52
+                                        </span>
+                                        <input type="tel" id="landingLeakPhone" maxlength="10" onkeydown="handleEnterLeakNext(event, 'landingLeakStreetSelect', 'phone')" oninput="handleLeakMexicoPhoneInput(this)" required placeholder="7781234567" class="w-full bg-[#F4F4F4] border border-l-0 border-slate-200 rounded-r-2xl px-3.5 py-2.5 text-sm font-mono font-bold text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                                    </div>
+                                    <p id="ok-landingLeakPhone" class="hidden text-[10px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        <span></span>
+                                    </p>
+                                    <p id="err-landingLeakPhone" class="hidden text-[10px] text-rose-600 font-bold mt-1 flex items-center gap-1">
+                                        <i class="fa-solid fa-circle-exclamation"></i>
+                                        <span></span>
+                                    </p>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <label class="block text-xs font-bold text-[#4A4A4A]">Calle de Tezoquipa, Atitalaquia, Hgo. <span class="text-rose-500">*</span></label>
+                                        <span id="landingGeocodeBadge" class="text-[10px] font-bold text-sky"></span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <select id="landingLeakStreetSelect" onchange="handleLandingStreetChange()" onkeydown="handleEnterLeakNext(event, 'landingLeakHouseRef', 'street')" required class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3 py-2.5 text-xs font-bold text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                                            <option value="">-- Selecciona la calle en Tezoquipa, Atitalaquia --</option>
+                                            <optgroup label="Avenidas y Calles Principales de Tezoquipa, Atitalaquia">
+                                                <option value="Av. Tezoquipa">Av. Tezoquipa</option>
+                                                <option value="Av. Principal Tezoquipa">Av. Principal Tezoquipa</option>
+                                                <option value="Av. Miguel Hidalgo">Av. Miguel Hidalgo</option>
+                                                <option value="Av. Independencia">Av. Independencia</option>
+                                                <option value="Calle Benito Juárez">Calle Benito Juárez</option>
+                                                <option value="Calle José María Morelos">Calle José María Morelos</option>
+                                                <option value="Calle 16 de Septiembre">Calle 16 de Septiembre</option>
+                                                <option value="Calle 5 de Mayo">Calle 5 de Mayo</option>
+                                                <option value="Calle 20 de Noviembre">Calle 20 de Noviembre</option>
+                                                <option value="Calle Reforma">Calle Reforma</option>
+                                                <option value="Calle Emiliano Zapata">Calle Emiliano Zapata</option>
+                                                <option value="Calle Francisco I. Madero">Calle Francisco I. Madero</option>
+                                                <option value="Calle Vicente Guerrero">Calle Vicente Guerrero</option>
+                                                <option value="Calle Ignacio Zaragoza">Calle Ignacio Zaragoza</option>
+                                                <option value="Calle Niños Héroes">Calle Niños Héroes</option>
+                                                <option value="Calle Lázaro Cárdenas">Calle Lázaro Cárdenas</option>
+                                                <option value="Calle Álvaro Obregón">Calle Álvaro Obregón</option>
+                                                <option value="Calle Venustiano Carranza">Calle Venustiano Carranza</option>
+                                                <option value="Calle Cuauhtémoc">Calle Cuauhtémoc</option>
+                                                <option value="Calle Aldama">Calle Aldama</option>
+                                                <option value="Calle Allende">Calle Allende</option>
+                                                <option value="Calle Abasolo">Calle Abasolo</option>
+                                                <option value="Calle Matamoros">Calle Matamoros</option>
+                                                <option value="Calle Galeana">Calle Galeana</option>
+                                                <option value="Calle Mina">Calle Mina</option>
+                                                <option value="Calle Rayón">Calle Rayón</option>
+                                                <option value="Calle Pino Suárez">Calle Pino Suárez</option>
+                                                <option value="Calle Melchor Ocampo">Calle Melchor Ocampo</option>
+                                                <option value="Calle Guillermo Prieto">Calle Guillermo Prieto</option>
+                                                <option value="Calle Leona Vicario">Calle Leona Vicario</option>
+                                                <option value="Calle Josefa Ortiz de Domínguez">Calle Josefa Ortiz de Domínguez</option>
+                                                <option value="Calle Sor Juana Inés de la Cruz">Calle Sor Juana Inés de la Cruz</option>
+                                                <option value="Calle Nicolás Bravo">Calle Nicolás Bravo</option>
+                                                <option value="Calle Mariano Escobedo">Calle Mariano Escobedo</option>
+                                                <option value="Calle Aquiles Serdán">Calle Aquiles Serdán</option>
+                                                <option value="Calle Belisario Domínguez">Calle Belisario Domínguez</option>
+                                                <option value="Calle Francisco Villa">Calle Francisco Villa</option>
+                                                <option value="Calle Revolución">Calle Revolución</option>
+                                                <option value="Calle Constitución">Calle Constitución</option>
+                                                <option value="Calle Libertad">Calle Libertad</option>
+                                                <option value="Calle Progreso">Calle Progreso</option>
+                                                <option value="Calle La Paz">Calle La Paz</option>
+                                                <option value="Calle Del Agua">Calle Del Agua</option>
+                                                <option value="Calle Del Pozo">Calle Del Pozo</option>
+                                                <option value="Calle Del Canal">Calle Del Canal</option>
+                                                <option value="Calle Las Flores">Calle Las Flores</option>
+                                                <option value="Calle Los Pinos">Calle Los Pinos</option>
+                                                <option value="Calle Los Sauces">Calle Los Sauces</option>
+                                                <option value="Calle Los Álamos">Calle Los Álamos</option>
+                                                <option value="Calle El Sabino">Calle El Sabino</option>
+                                                <option value="Calle El Mezquite">Calle El Mezquite</option>
+                                                <option value="Calle San José">Calle San José</option>
+                                                <option value="Calle San Isidro">Calle San Isidro</option>
+                                                <option value="Calle Santa Cruz">Calle Santa Cruz</option>
+                                                <option value="Calle Guadalupe">Calle Guadalupe</option>
+                                            </optgroup>
+                                            <optgroup label="Carreteras, Caminos, Cerradas y Barrios de Tezoquipa, Atitalaquia">
+                                                <option value="Carretera Atitalaquia - Tezoquipa">Carretera Atitalaquia - Tezoquipa</option>
+                                                <option value="Carretera Tezoquipa - Tlahuelilpan">Carretera Tezoquipa - Tlahuelilpan</option>
+                                                <option value="Carretera Tezoquipa - Tlaxcoapan">Carretera Tezoquipa - Tlaxcoapan</option>
+                                                <option value="Camino Real a Tezoquipa">Camino Real a Tezoquipa</option>
+                                                <option value="Camino al Pozo Principal Tezoquipa">Camino al Pozo Principal Tezoquipa</option>
+                                                <option value="Camino al Tanque Ejidal Tezoquipa">Camino al Tanque Ejidal Tezoquipa</option>
+                                                <option value="Camino a El Dendho">Camino a El Dendho</option>
+                                                <option value="Camino a El Tablón">Camino a El Tablón</option>
+                                                <option value="Camino a Bojay">Camino a Bojay</option>
+                                                <option value="Camino Parcelario Tezoquipa">Camino Parcelario Tezoquipa</option>
+                                                <option value="Cerrada Tezoquipa">Cerrada Tezoquipa</option>
+                                                <option value="Cerrada Hidalgo">Cerrada Hidalgo</option>
+                                                <option value="Cerrada Morelos">Cerrada Morelos</option>
+                                                <option value="Cerrada Juárez">Cerrada Juárez</option>
+                                                <option value="Cerrada del Pozo">Cerrada del Pozo</option>
+                                                <option value="Privada Las Flores">Privada Las Flores</option>
+                                                <option value="Privada San José">Privada San José</option>
+                                                <option value="Privada El Cerrito">Privada El Cerrito</option>
+                                                <option value="Barrio Centro, Tezoquipa">Barrio Centro, Tezoquipa</option>
+                                                <option value="Barrio El Cerrito, Tezoquipa">Barrio El Cerrito, Tezoquipa</option>
+                                                <option value="Barrio La Loma, Tezoquipa">Barrio La Loma, Tezoquipa</option>
+                                                <option value="Barrio Abajo, Tezoquipa">Barrio Abajo, Tezoquipa</option>
+                                                <option value="Barrio Arriba, Tezoquipa">Barrio Arriba, Tezoquipa</option>
+                                                <option value="Colonia Ejidal Tezoquipa">Colonia Ejidal Tezoquipa</option>
+                                                <option value="Zona Centro Atitalaquia">Zona Centro Atitalaquia</option>
+                                            </optgroup>
+                                        </select>
+                                        <button type="button" onclick="locateTezoquipaAtitalaquiaStreet()" title="Ubicar calle en Tezoquipa, Atitalaquia" class="bg-deep hover:bg-[#14497b] text-white px-3.5 py-2.5 rounded-2xl text-sm transition shrink-0 flex items-center justify-center shadow-sm">
+                                            <i class="fa-solid fa-magnifying-glass-location"></i>
+                                        </button>
+                                    </div>
+                                    <p id="err-landingLeakStreetSelect" class="hidden text-[10px] text-rose-600 font-bold leading-tight"><span></span></p>
+
+                                    <input type="text" id="landingLeakHouseRef" onkeydown="handleEnterLeakNext(event, 'landingLeakDesc', null)" oninput="this.value=this.value.toUpperCase()" placeholder="Número de casa o esquina (Ej. #104 o ESQ. HIDALGO)" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3.5 py-2 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-[#4A4A4A] mb-1">Latitud GPS</label>
+                                        <input type="text" id="landingLeakLat" readonly placeholder="Automático" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-deep font-mono font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-[#4A4A4A] mb-1">Longitud GPS</label>
+                                        <input type="text" id="landingLeakLng" readonly placeholder="Automático" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-deep font-mono font-bold">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-[#4A4A4A] mb-1">Descripción de la Fuga / Falla <span class="text-rose-500">*</span></label>
+                                    <textarea id="landingLeakDesc" rows="2" required placeholder="Detalla el desperdicio, fuga en toma o tubería rota..." class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3.5 py-2 text-xs text-[#4A4A4A] focus:outline-none focus:border-deep"></textarea>
+                                    <p id="err-landingLeakDesc" class="hidden text-[10px] text-rose-600 font-bold mt-0.5 leading-tight"><span></span></p>
+                                </div>
+
+                                <div id="landingLeakGeneralError" class="hidden text-[11px] text-rose-600 font-bold text-center bg-rose-50 border border-rose-200 p-2 rounded-xl">
+                                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Revisa los campos marcados en rojo.
+                                </div>
+
+                                <button type="submit" class="w-full bg-salmon hover:bg-[#e66c59] text-white font-bold py-3 rounded-2xl transition shadow-md shadow-salmon/25 flex items-center justify-center gap-2 text-xs">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                    Enviar Reporte a Cuadrilla
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-5 flex flex-col space-y-4 shadow-md">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-earth-americas text-sky"></i>
+                                    Mapa Satelital de Tezoquipa, Atitalaquia, Hgo.
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Selecciona tu calle a la izquierda o haz clic directo en el mapa para marcar la fuga.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="openStreetViewAtMapCenter('landing')" class="text-xs bg-salmon hover:bg-[#e66c59] text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-street-view"></i> Entrar a la Calle (360°)
+                                </button>
+                                <button onclick="recenterMapInstance('landing')" class="text-xs bg-slate-100 hover:bg-slate-200 text-deep font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                                    <i class="fa-solid fa-crosshairs"></i> Tezoquipa
+                                </button>
+                                <button onclick="toggleMapTileLayer('landing')" class="text-xs bg-sky/20 hover:bg-sky/30 text-deep font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                                    <i class="fa-solid fa-layer-group"></i> Satélite / Mapa
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="landingGisMap" class="w-full h-[465px] rounded-2xl relative z-10 border border-slate-200"></div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-4 text-xs text-[#4A4A4A] px-2">
+                            <div class="flex items-center gap-4">
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-deep"></span> Pozo</span>
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky"></span> Tanque</span>
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-salmon"></span> Fuga Reportada</span>
+                            </div>
+                            <div id="landingCoordinatesDisplay" class="font-mono text-deep font-bold">Tezoquipa, Atitalaquia: 20.0645, -99.2185</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: PORTAL CIUDADANO -->
+        <section id="view-citizen" class="hidden min-h-[calc(100vh-5rem)] p-4 sm:p-6 lg:p-8 space-y-8">
+            <div class="max-w-7xl mx-auto space-y-8">
+                
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-md relative overflow-hidden">
+                    <div class="space-y-2 text-center lg:text-left z-10">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                            <i class="fa-solid fa-user-check"></i> Sesión Ciudadana Iniciada • HIDROZEN Tezoquipa
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-deep" id="citizenWelcomeTitle">Bienvenido, Portal Ciudadano</h2>
+                        <p class="text-[#4A4A4A] text-sm max-w-xl">Consulta tus lecturas mensuales, revisa el desglose de adeudos y realiza pagos totales o parciales con comprobante inmediato.</p>
+                    </div>
+
+                    <div class="bg-[#F4F4F4] border border-slate-200 rounded-2xl p-4 sm:p-5 w-full lg:w-auto min-w-[280px] text-center z-10 shadow-sm">
+                        <span class="text-xs text-[#4A4A4A] font-bold uppercase tracking-wider">Medidor Asignado</span>
+                        <div class="text-2xl font-black text-deep mt-1" id="citizenMeterId">MED-39482-TZP</div>
+                        <div class="flex items-center justify-between mt-3 text-xs border-t border-slate-300 pt-2 text-[#4A4A4A]">
+                            <span>Lectura Actual:</span>
+                            <span class="font-bold text-deep" id="citizenCurrentReading">1,438 m³</span>
+                        </div>
+                        <div class="flex items-center justify-between mt-1 text-xs text-[#4A4A4A]">
+                            <span>Consumo Último Periodo:</span>
+                            <span class="font-bold text-sky" id="citizenMeterCons">19 m³</span>
+                        </div>
+                        <button onclick="viewUserReceipt(state.currentUser.id)" class="w-full mt-3 bg-deep hover:bg-[#14497b] text-white font-bold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-file-invoice"></i> Ver / Imprimir Estado de Cuenta
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MÓDULO A: HISTÓRICO DE CONSUMO Y LECTURAS DEL MEDIDOR -->
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-6">
+                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-slate-100 pb-4">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-deep flex items-center gap-2">
+                                <i class="fa-solid fa-chart-column text-sky"></i>
+                                Histórico de Consumo y Lecturas del Medidor
+                            </h3>
+                            <p class="text-xs text-[#4A4A4A]">Comparativa mensual de metros cúbicos (m³) consumidos, variación y lecturas acumuladas.</p>
+                        </div>
+                        
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold" id="citizenTariffBadge">Tarifa Doméstica ($10.50/m³)</span>
+                            
+                            <button onclick="openSelfReadingModal()" class="bg-deep hover:bg-[#14497b] text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-camera"></i> Reportar Auto-lectura
+                            </button>
+
+                            <button onclick="exportReadingsCSV()" class="bg-[#F4F4F4] hover:bg-slate-200 text-deep border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-csv text-emerald-600"></i> Exportar CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-[#F4F4F4] p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-[11px] font-bold text-slate-500 uppercase block">Promedio Mensual</span>
+                                <strong class="text-xl font-black text-deep" id="kpiCitizenAvgM3">17.4 m³</strong>
+                                <span class="text-[10px] text-slate-500 block mt-0.5">Referencia ideal: ≤ 18 m³</span>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-sky/20 text-deep flex items-center justify-center">
+                                <i class="fa-solid fa-droplet text-lg"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#F4F4F4] p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-[11px] font-bold text-slate-500 uppercase block">Variación vs Mes Anterior</span>
+                                <strong class="text-xl font-black text-emerald-600" id="kpiCitizenVarM3">0% (Estable)</strong>
+                                <span class="text-[10px] text-slate-500 block mt-0.5" id="kpiCitizenVarSub">Sin cambios bruscos</span>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center" id="kpiCitizenVarIcon">
+                                <i class="fa-solid fa-arrow-trend-down text-lg"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-[#F4F4F4] p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-[11px] font-bold text-slate-500 uppercase block">Costo Último Periodo</span>
+                                <strong class="text-xl font-black text-deep" id="kpiCitizenLastCost">$217.35 MXN</strong>
+                                <span class="text-[10px] text-slate-500 block mt-0.5">Incluye 15% saneamiento</span>
+                            </div>
+                            <div class="w-10 h-10 rounded-xl bg-deep/10 text-deep flex items-center justify-center">
+                                <i class="fa-solid fa-calculator text-lg"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-[#F4F4F4] p-4 sm:p-5 rounded-2xl border border-slate-200 flex flex-col justify-between space-y-4 overflow-hidden">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-extrabold text-deep uppercase tracking-wider">Evolución de Consumo (m³)</span>
+                                    <span class="text-[10px] bg-white px-2 py-0.5 rounded-md border border-slate-200 text-slate-500 font-semibold hidden sm:inline">Azul: Normal • Salmón: Alto</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <select id="citizenChartRange" onchange="updateCitizenPortalUI()" class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-deep focus:outline-none">
+                                        <option value="6">Últimos 6 meses</option>
+                                        <option value="3">Últimos 3 meses</option>
+                                        <option value="all">Todo el historial</option>
+                                    </select>
+                                    <div class="inline-flex rounded-lg bg-white border border-slate-300 p-0.5 shrink-0">
+                                        <button type="button" onclick="setCitizenChartType('bar')" id="btnChartBar" class="px-2.5 py-1 rounded-md text-xs font-bold bg-deep text-white transition">Barras</button>
+                                        <button type="button" onclick="setCitizenChartType('line')" id="btnChartLine" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-600 transition">Línea</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="h-64 relative w-full">
+                                <canvas id="chartCitizenConsumption"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 flex flex-col">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-xs font-extrabold text-deep uppercase tracking-wider">Bitácora de Lecturas</h4>
+                                <span class="text-[11px] font-bold text-slate-400" id="citizenReadingsCountBadge">5 registros</span>
+                            </div>
+                            <div id="citizenReadingsList" class="space-y-2 max-h-64 overflow-y-auto custom-scrollbar pr-1 flex-1"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MÓDULO B: ESTADO DE CUENTA, PAGOS FLEXIBLES E HISTORIAL -->
+                <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-deep flex items-center gap-2">
+                                <i class="fa-solid fa-credit-card text-salmon"></i>
+                                Pagos en Línea y Adeudos Pendientes
+                            </h3>
+                            <p class="text-xs text-[#4A4A4A]">Selecciona los periodos que deseas liquidar y elige tu método de pago.</p>
+                        </div>
+                        <button id="btnOpenCitizenPayModal" onclick="openCitizenPayModal()" class="bg-salmon hover:bg-[#e66c59] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow-md shadow-salmon/20 flex items-center gap-2">
+                            <i class="fa-solid fa-lock"></i> Realizar Pago Ahora
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-[#F4F4F4] p-4 rounded-2xl border border-slate-200">
+                            <span class="text-xs font-bold text-[#4A4A4A] block uppercase">Estatus de Cuenta</span>
+                            <strong id="debtStatusBadge" class="text-lg font-black text-emerald-600 block mt-1">Al Día (Sin Adeudos)</strong>
+                            <span class="text-[10px] text-slate-500">Contrato: <span id="citizenContractLabel">TZP-2026-0001</span></span>
+                        </div>
+                        <div class="bg-[#F4F4F4] p-4 rounded-2xl border border-slate-200">
+                            <span class="text-xs font-bold text-[#4A4A4A] block uppercase">Periodos Vencidos</span>
+                            <strong id="debtMonthsCount" class="text-lg font-black text-deep block mt-1">0 Meses</strong>
+                            <span class="text-[10px] text-slate-500">Corte programado tras 3 meses</span>
+                        </div>
+                        <div class="bg-[#F4F4F4] p-4 rounded-2xl border border-slate-200">
+                            <span class="text-xs font-bold text-[#4A4A4A] block uppercase">Saldo Total a Pagar</span>
+                            <strong id="debtTotalAmount" class="text-lg font-black text-deep block mt-1">$0.00 MXN</strong>
+                            <span class="text-[10px] text-slate-500">Incluye Agua, Saneamiento y Mora</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-extrabold text-deep uppercase tracking-wider flex items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-salmon"></i> Desglose de Periodos Pendientes
+                            </h4>
+                            <span class="text-xs font-bold text-deep" id="selectedDebtPreview">Seleccionado para pago: $0.00 MXN</span>
+                        </div>
+                        
+                        <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
+                            <table class="w-full text-left text-xs text-[#4A4A4A]">
+                                <thead class="bg-[#F4F4F4] text-deep uppercase text-[10px] tracking-wider font-extrabold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3 w-10 text-center">Pagar</th>
+                                        <th class="p-3">Periodo / Mes</th>
+                                        <th class="p-3">Consumo (m³)</th>
+                                        <th class="p-3">Agua Potable</th>
+                                        <th class="p-3">Saneamiento</th>
+                                        <th class="p-3">Recargo Mora</th>
+                                        <th class="p-3 text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pendingDebtsTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 pt-2">
+                        <h4 class="text-xs font-extrabold text-deep uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-receipt text-emerald-600"></i> Mis Comprobantes de Pago Realizados
+                        </h4>
+                        <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
+                            <table class="w-full text-left text-xs text-[#4A4A4A]">
+                                <thead class="bg-[#F4F4F4] text-deep uppercase text-[10px] tracking-wider font-extrabold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">Folio Recibo</th>
+                                        <th class="p-3">Fecha</th>
+                                        <th class="p-3">Concepto Pagado</th>
+                                        <th class="p-3">Método</th>
+                                        <th class="p-3">Monto</th>
+                                        <th class="p-3 text-right">Comprobante</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="citizenPaymentHistoryBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CENTRO DE AVISOS Y NOTIFICACIONES -->
+                <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
+                    <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                        <h3 class="font-bold text-deep text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-bell text-salmon"></i> Centro de Alertas y Avisos del Comité HIDROZEN
+                        </h3>
+                        <span class="text-[11px] bg-salmon/20 text-salmon px-2 py-0.5 rounded-full font-bold" id="noticeBadge">2 Avisos Activos</span>
+                    </div>
+                    <div id="noticesContainer" class="space-y-2">
+                        <div id="notice-1" class="bg-salmon/10 border border-salmon/30 p-3 rounded-2xl flex justify-between items-start text-xs">
+                            <div class="space-y-0.5">
+                                <strong class="text-deep font-bold block">💧 Mantenimiento Programado en Pozo Central</strong>
+                                <p class="text-[#4A4A4A]">Este jueves habrá una purga técnica en la red de 08:00 hrs a 12:00 hrs. El servicio se normalizará el mismo día.</p>
+                            </div>
+                            <button onclick="dismissNotice('notice-1')" class="text-slate-400 hover:text-salmon ml-2"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <div id="notice-2" class="bg-sky/10 border border-sky/30 p-3 rounded-2xl flex justify-between items-start text-xs">
+                            <div class="space-y-0.5">
+                                <strong class="text-deep font-bold block">📢 Campaña de Regularización de Contratos</strong>
+                                <p class="text-[#4A4A4A]">Aprovecha la condonación de recargos durante todo este mes acudiendo a las oficinas del municipio.</p>
+                            </div>
+                            <button onclick="dismissNotice('notice-2')" class="text-slate-400 hover:text-deep ml-2"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MAPA GIS Y REPORTE DE FUGAS EN PORTAL CIUDADANO -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white border border-slate-200 rounded-3xl p-5 flex flex-col space-y-4 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-earth-americas text-sky"></i>
+                                    Mapa Interactivo GIS Tezoquipa, Atitalaquia
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Acércate al máximo con la rueda del ratón o entra directamente a explorar la calle en 360°.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="openStreetViewAtMapCenter('public')" class="text-xs bg-salmon hover:bg-[#e66c59] text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-street-view"></i> Entrar a la Calle (360°)
+                                </button>
+                                <button onclick="zoomToStreetLevel('public')" class="text-xs bg-deep hover:bg-[#14497b] text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                                    <i class="fa-solid fa-magnifying-glass-plus"></i> Acercar Máximo
+                                </button>
+                                <button onclick="recenterMapInstance('public')" class="text-xs bg-slate-100 hover:bg-slate-200 text-deep font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                                    <i class="fa-solid fa-crosshairs"></i> Tezoquipa
+                                </button>
+                                <button onclick="toggleMapTileLayer('public')" class="text-xs bg-sky/20 hover:bg-sky/30 text-deep font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                                    <i class="fa-solid fa-layer-group"></i> Satélite / Mapa
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="publicGisMap" class="w-full h-[420px] rounded-2xl relative z-10 border border-slate-200"></div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-4 text-xs text-[#4A4A4A] px-2">
+                            <div class="flex items-center gap-4">
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-deep"></span> Pozo</span>
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky"></span> Tanque</span>
+                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-salmon"></span> Fuga Reportada</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span id="publicZoomLevelBadge" class="px-2 py-0.5 rounded bg-slate-100 font-mono text-[11px] font-bold text-deep">Zoom: 15x</span>
+                                <div id="mapCoordinatesDisplay" class="font-mono text-deep font-bold">Coordenadas: Haz clic en el mapa...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-3xl p-5 flex flex-col justify-between space-y-4 shadow-sm">
+                        <div>
+                            <div class="border-b border-slate-100 pb-3 mb-4">
+                                <h3 class="text-lg font-bold text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-triangle-exclamation text-salmon"></i>
+                                    Reportar Fuga o Falla
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Enviado directamente a las cuadrillas de HIDROZEN.</p>
+                            </div>
+
+                            <form id="publicLeakForm" onsubmit="handleLeakSubmitFromContext(event, 'public')" class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Nombre Completo</label>
+                                    <input type="text" id="publicLeakName" oninput="this.value=this.value.toUpperCase()" required placeholder="TU NOMBRE COMPLETO" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Teléfono México (+52)</label>
+                                    <input type="tel" id="publicLeakPhone" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" required placeholder="7781234567" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#4A4A4A] focus:outline-none focus:border-deep">
+                                </div>
+
+                                <div class="relative">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="block text-xs font-semibold text-[#4A4A4A]">Ubicación / Dirección Exacta</label>
+                                        <span id="publicGeocodeBadge" class="text-[10px] font-bold text-sky"></span>
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" id="publicLeakAddress" autocomplete="off" oninput="handleStreetInputDebounced('public')" onkeydown="if(event.key==='Enter'){event.preventDefault(); locateAddressAnywhere(true, 'public');}" required placeholder="Ej. Av. Tezoquipa, Atitalaquia..." class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] focus:outline-none focus:border-deep">
+                                        <button type="button" onclick="locateAddressAnywhere(true, 'public')" title="Buscar dirección en el mapa" class="bg-deep hover:bg-[#14497b] text-white px-3 py-2 rounded-xl text-xs transition shrink-0 flex items-center justify-center">
+                                            <i class="fa-solid fa-magnifying-glass-location"></i>
+                                        </button>
+                                    </div>
+                                    <div id="publicAddressSuggestionsBox" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto custom-scrollbar divide-y divide-slate-100"></div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Latitud GPS</label>
+                                        <input type="text" id="publicLeakLat" readonly placeholder="Automático" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-deep font-mono font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Longitud GPS</label>
+                                        <input type="text" id="publicLeakLng" readonly placeholder="Automático" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2 py-1.5 text-xs text-deep font-mono font-bold">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Descripción</label>
+                                    <textarea id="publicLeakDesc" rows="2" required placeholder="Detalla el desperdicio o fuga..." class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] focus:outline-none focus:border-deep"></textarea>
+                                </div>
+
+                                <button type="submit" class="w-full bg-salmon hover:bg-[#e66c59] text-white font-bold py-2.5 rounded-xl transition shadow-md shadow-salmon/20 flex items-center justify-center gap-2 text-xs">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                    Enviar Reporte a Cuadrilla
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: PANEL ADMINISTRATIVO PRIVADO -->
+        <section id="view-admin" class="hidden min-h-[calc(100vh-5rem)] p-4 sm:p-6 lg:p-8 space-y-6">
+            <div class="max-w-7xl mx-auto space-y-6">
+                
+                <div class="bg-deep rounded-3xl p-4 flex flex-col xl:flex-row items-center justify-between gap-4 text-white shadow-md">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-sky">
+                            <i class="fa-solid fa-user-gear text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold uppercase tracking-wider">PANEL DE CONTROL OPERATIVO HIDROZEN</h2>
+                            <p class="text-xs text-slate-200">Tezoquipa, Atitalaquia • Consumo, Pagos, Editor de Lecturas, Usuarios y Tomas</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1 bg-white/10 p-1.5 rounded-2xl overflow-x-auto w-full xl:w-auto custom-scrollbar">
+                        <button onclick="switchAdminTab('escritorio')" id="tab-escritorio" class="admin-tab px-3 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap bg-white text-deep">
+                            <i class="fa-solid fa-chart-pie mr-1"></i> Escritorio
+                        </button>
+                        <button onclick="switchAdminTab('consumo-pagos')" id="tab-consumo-pagos" class="admin-tab px-3 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap text-white/80 hover:text-white">
+                            <i class="fa-solid fa-gauge-simple-high mr-1"></i> Consumo y Pagos
+                        </button>
+                        <button onclick="switchAdminTab('editar-consumos')" id="tab-editar-consumos" class="admin-tab px-3 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap text-white/80 hover:text-white">
+                            <i class="fa-solid fa-pen-to-square mr-1"></i> Editar Consumos
+                        </button>
+                        <button onclick="switchAdminTab('usuarios-tomas')" id="tab-usuarios-tomas" class="admin-tab px-3 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap text-white/80 hover:text-white">
+                            <i class="fa-solid fa-faucet-drip mr-1"></i> Usuarios y Tomas
+                        </button>
+                        <button onclick="switchAdminTab('adeudos')" id="tab-adeudos" class="admin-tab px-3 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap text-white/80 hover:text-white">
+                            <i class="fa-solid fa-file-invoice-dollar mr-1"></i> Adeudos
+                        </button>
+                        <button onclick="switchAdminTab('mantenimiento-avisos')" id="tab-mantenimiento-avisos" class="admin-tab px-3 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap text-white/80 hover:text-white">
+                            <i class="fa-solid fa-screwdriver-wrench mr-1"></i> Mantenimiento
+                        </button>
+                        <button onclick="switchAdminTab('gis')" id="tab-gis" class="admin-tab px-3 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap text-white/80 hover:text-white">
+                            <i class="fa-solid fa-map-location-dot mr-1"></i> GIS
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 1: ESCRITORIO -->
+                <div id="admin-content-escritorio" class="admin-subcontent space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
+                            <div class="text-xs text-[#4A4A4A] font-medium">Contratos Activos</div>
+                            <div class="text-2xl font-black text-deep mt-1" id="kpiTotalUsers">1,248</div>
+                            <div class="text-xs text-emerald-600 mt-2 flex items-center gap-1 font-bold">
+                                <i class="fa-solid fa-arrow-up"></i> +12 registrados este mes
+                            </div>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
+                            <div class="text-xs text-[#4A4A4A] font-medium">Recaudación Bruta Mes</div>
+                            <div class="text-2xl font-black text-emerald-600 mt-1" id="kpiCollected">$184,250.00 MXN</div>
+                            <div class="text-xs text-[#4A4A4A] mt-2">Corte acumulado mensual</div>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
+                            <div class="text-xs text-[#4A4A4A] font-medium">Cartera Vencida Total</div>
+                            <div class="text-2xl font-black text-salmon mt-1" id="kpiOverdueTotal">$2,624.50 MXN</div>
+                            <div class="text-xs text-salmon mt-2 font-semibold">Usuarios con retraso activo</div>
+                        </div>
+                        <div class="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
+                            <div class="text-xs text-[#4A4A4A] font-medium">Balance Saldo Neto</div>
+                            <div class="text-2xl font-black text-deep mt-1">$71,850.00 MXN</div>
+                            <div class="text-xs text-deep font-bold mt-2">Remanente de caja disponible</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white border border-slate-200 rounded-3xl p-5 space-y-3 shadow-sm">
+                            <h3 class="text-sm font-bold text-deep flex items-center gap-2">
+                                <i class="fa-solid fa-chart-line text-sky"></i> Histórico de Consumo vs Suministro (m³)
+                            </h3>
+                            <div class="h-64 relative">
+                                <canvas id="chartConsumption"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 rounded-3xl p-5 space-y-3 shadow-sm">
+                            <h3 class="text-sm font-bold text-deep flex items-center gap-2">
+                                <i class="fa-solid fa-chart-pie text-salmon"></i> Distribución de Usuarios por Sector
+                            </h3>
+                            <div class="h-64 relative">
+                                <canvas id="chartSectors"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 2: CONSUMO Y PAGOS (ADMIN) -->
+                <div id="admin-content-consumo-pagos" class="admin-subcontent hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-sm">
+                            <div class="border-b border-slate-100 pb-3">
+                                <h3 class="text-lg font-black text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-gauge text-sky"></i> Registro de Nueva Lectura de Medidor
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Calcula automáticamente el consumo (m³) y emite el recibo del periodo.</p>
+                            </div>
+
+                            <form onsubmit="handleAdminMeterReading(event)" class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Contrato / Medidor</label>
+                                    <select id="readingUserSelect" onchange="updateReadingCalculator()" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] font-bold focus:outline-none focus:border-deep"></select>
+                                </div>
+
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-[#4A4A4A] mb-1">Lectura Anterior</label>
+                                        <input type="number" id="readingPrevVal" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 font-mono font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-[#4A4A4A] mb-1">Lectura Actual</label>
+                                        <input type="number" id="readingCurrVal" oninput="updateReadingCalculator()" required class="w-full bg-[#F4F4F4] border border-slate-300 rounded-xl px-3 py-2 text-xs text-deep font-mono font-bold focus:outline-none focus:border-deep">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-[#4A4A4A] mb-1">Consumo Neto</label>
+                                        <input type="text" id="readingNetM3" readonly class="w-full bg-sky/10 border border-sky/30 rounded-xl px-3 py-2 text-xs text-deep font-bold text-center">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Periodo a Facturar</label>
+                                        <input type="text" id="readingPeriod" value="Noviembre 2026" required class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A]">
+                                    </div>
+                                    <div class="bg-[#F4F4F4] p-2.5 rounded-xl border border-slate-200 flex flex-col justify-center">
+                                        <span class="text-[10px] text-slate-500 uppercase font-bold">Importe Estimado (Agua + Saneamiento)</span>
+                                        <strong class="text-sm font-black text-deep" id="readingEstimatedCost">$0.00 MXN</strong>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="w-full bg-deep hover:bg-[#14497b] text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-file-circle-plus"></i> Guardar Lectura y Generar Cargo
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-sm">
+                            <div class="border-b border-slate-100 pb-3">
+                                <h3 class="text-lg font-black text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-cash-register text-emerald-600"></i> Terminal de Cobro en Ventanilla
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Liquida adeudos directamente en caja y genera comprobante oficial.</p>
+                            </div>
+
+                            <form onsubmit="handleCounterPaymentSubmit(event)" class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Seleccionar Usuario con Adeudo</label>
+                                    <select id="counterPayUserSelect" onchange="updateCounterPaymentDetails()" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] font-bold focus:outline-none focus:border-deep"></select>
+                                </div>
+
+                                <div class="bg-[#F4F4F4] p-3.5 rounded-2xl border border-slate-200 grid grid-cols-2 gap-2 text-xs">
+                                    <div>
+                                        <span class="text-[10px] text-slate-500 uppercase block font-bold">Periodos Vencidos</span>
+                                        <strong class="text-deep" id="counterPayPeriods">-</strong>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[10px] text-slate-500 uppercase block font-bold">Total a Cobrar</span>
+                                        <strong class="text-lg font-black text-salmon" id="counterPayAmount">$0.00 MXN</strong>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Método de Pago</label>
+                                        <select id="counterPayMethod" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] font-bold">
+                                            <option value="Ventanilla Efectivo">Efectivo en Ventanilla</option>
+                                            <option value="Tarjeta Terminal">Tarjeta Débito / Crédito</option>
+                                            <option value="Transferencia SPEI">Transferencia SPEI BBVA</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Referencia / Nota</label>
+                                        <input type="text" id="counterPayRef" placeholder="Ej. Folio caja #04" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A]">
+                                    </div>
+                                </div>
+
+                                <button type="submit" id="btnSubmitCounterPay" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-check-double"></i> Registrar Cobro y Emitir Recibo
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-sm">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-100 pb-3">
+                            <div>
+                                <h3 class="text-lg font-black text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-money-bill-transfer text-sky"></i> Historial General de Ingresos y Pagos
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Todos los pagos procesados en línea y en ventanilla municipal.</p>
+                            </div>
+                            <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full" id="adminTotalLoggedRevenue">Total Ingresos: $631.35 MXN</span>
+                        </div>
+
+                        <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
+                            <table class="w-full text-left text-xs text-[#4A4A4A]">
+                                <thead class="bg-[#F4F4F4] text-deep uppercase text-[10px] tracking-wider font-extrabold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">Folio Pago</th>
+                                        <th class="p-3">Titular / Contrato</th>
+                                        <th class="p-3">Concepto</th>
+                                        <th class="p-3">Fecha</th>
+                                        <th class="p-3">Método</th>
+                                        <th class="p-3">Monto Cobrado</th>
+                                        <th class="p-3 text-right">Recibo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminPaymentsLogBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 3: EDITOR DE CONSUMOS DE AGUA (ADMIN) -->
+                <div id="admin-content-editar-consumos" class="admin-subcontent hidden space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-5 shadow-sm">
+                        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-xl font-black text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-pen-to-square text-salmon"></i> Auditoría y Modificación de Consumos de Agua
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Corrige lecturas anteriores/actuales o ajusta metros cúbicos (m³) de cualquier contrato. Los saldos pendientes y gráficas se actualizan al instante.</p>
+                            </div>
+                            
+                            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                                <select id="editConsumptionUserSelect" onchange="renderAdminEditConsumptionTable()" class="w-full sm:w-72 bg-[#F4F4F4] border border-slate-300 rounded-xl px-3 py-2 text-xs text-deep font-bold focus:outline-none focus:border-deep"></select>
+                                <button onclick="openAddHistoricalPeriodModal()" class="bg-deep hover:bg-[#14497b] text-white text-xs font-bold px-4 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                                    <i class="fa-solid fa-plus"></i> Agregar Periodo
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-[#F4F4F4] p-4 rounded-2xl border border-slate-200 text-xs">
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-500 uppercase block">Medidor Asignado</span>
+                                <strong class="text-deep font-mono text-sm" id="editConsMeter">-</strong>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-500 uppercase block">Tarifa Aplicable</span>
+                                <strong class="text-deep text-sm" id="editConsTariff">-</strong>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-500 uppercase block">Última Lectura Acumulada</span>
+                                <strong class="text-deep text-sm" id="editConsLastRead">-</strong>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold text-slate-500 uppercase block">Adeudo Actual del Usuario</span>
+                                <strong class="text-salmon text-sm font-black" id="editConsCurrentDebt">-</strong>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
+                            <table class="w-full text-left text-xs text-[#4A4A4A]">
+                                <thead class="bg-[#F4F4F4] text-deep uppercase text-[10px] tracking-wider font-extrabold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">Periodo / Mes</th>
+                                        <th class="p-3">Lectura Anterior (m³)</th>
+                                        <th class="p-3">Lectura Actual (m³)</th>
+                                        <th class="p-3">Consumo Neto (m³)</th>
+                                        <th class="p-3">Importe Calculado</th>
+                                        <th class="p-3">Estado en Cuenta</th>
+                                        <th class="p-3 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminEditConsumptionTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 4: GESTIÓN DE USUARIOS Y TOMAS DE AGUA -->
+                <div id="admin-content-usuarios-tomas" class="admin-subcontent hidden space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-sm">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-lg font-black text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-users text-sky"></i> Padrón Oficial de Usuarios y Contratos
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Administra los titulares registrados, datos de contacto y emisión de recibos.</p>
+                            </div>
+                            <div class="w-full sm:w-auto flex items-center gap-2">
+                                <input type="text" id="userSearchInput" onkeyup="filterUsersTable()" placeholder="Buscar usuario o contrato..." class="w-full sm:w-64 bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] focus:outline-none focus:border-deep">
+                                <button onclick="openRegisterModal()" class="bg-salmon hover:bg-[#e66c59] text-white text-xs font-bold px-4 py-2 rounded-xl transition whitespace-nowrap shadow-sm flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-plus"></i> Nuevo Usuario
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto custom-scrollbar">
+                            <table class="w-full text-left text-xs text-[#4A4A4A]">
+                                <thead class="bg-[#F4F4F4] text-deep uppercase text-[10px] tracking-wider font-extrabold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">Contrato</th>
+                                        <th class="p-3">Titular</th>
+                                        <th class="p-3">Contacto</th>
+                                        <th class="p-3">Dirección</th>
+                                        <th class="p-3">Medidor</th>
+                                        <th class="p-3">Consumo (m³)</th>
+                                        <th class="p-3">Estatus</th>
+                                        <th class="p-3 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-sm">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-lg font-black text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-faucet-drip text-salmon"></i> Control Técnico de Tomas de Agua y Válvulas
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Control de diámetros de acometida, sectores de red y cortes/aperturas físicas.</p>
+                            </div>
+                            <button onclick="openNewTapModal()" class="bg-deep hover:bg-[#14497b] text-white font-bold px-4 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-circle-plus"></i> Asignar Nueva Toma
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto custom-scrollbar">
+                            <table class="w-full text-left text-xs text-[#4A4A4A]">
+                                <thead class="bg-[#F4F4F4] text-deep uppercase text-[10px] tracking-wider font-extrabold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">ID Toma</th>
+                                        <th class="p-3">Titular / Predio</th>
+                                        <th class="p-3">Diámetro</th>
+                                        <th class="p-3">Sector Red</th>
+                                        <th class="p-3">Estado Válvula</th>
+                                        <th class="p-3 text-right">Control de Suministro</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="waterTapsTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 5: CONTROL DE ADEUDOS Y CARTERA VENCIDA -->
+                <div id="admin-content-adeudos" class="admin-subcontent hidden space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-5 shadow-sm">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                            <div>
+                                <h3 class="text-xl font-black text-deep flex items-center gap-2">
+                                    <i class="fa-solid fa-file-invoice-dollar text-salmon"></i> Control de Adeudos y Cartera Vencida
+                                </h3>
+                                <p class="text-xs text-[#4A4A4A]">Supervisión de cuentas morosas, aplicación de condonaciones de recargos y liquidación directa.</p>
+                            </div>
+                            <div class="flex items-center gap-3 bg-[#F4F4F4] px-4 py-2 rounded-2xl border border-slate-200">
+                                <span class="text-xs font-bold text-[#4A4A4A]">Deuda Total Global:</span>
+                                <span class="text-base font-black text-salmon" id="adminGlobalDebtSum">$2,624.50 MXN</span>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto custom-scrollbar border border-slate-200 rounded-2xl">
+                            <table class="w-full text-left text-xs text-[#4A4A4A]">
+                                <thead class="bg-[#F4F4F4] text-deep uppercase text-[10px] tracking-wider font-extrabold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">Contrato</th>
+                                        <th class="p-3">Titular Moroso</th>
+                                        <th class="p-3">Meses Vencidos</th>
+                                        <th class="p-3">Desglose Periodos</th>
+                                        <th class="p-3">Saldo Pendiente</th>
+                                        <th class="p-3 text-right">Gestión de Cobranza</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminDebtorsTableBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 6: REPORTES DE MANTENIMIENTO Y AVISOS -->
+                <div id="admin-content-mantenimiento-avisos" class="admin-subcontent hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-sm">
+                            <div class="border-b border-slate-100 pb-3 flex justify-between items-center">
+                                <div>
+                                    <h3 class="text-lg font-black text-deep flex items-center gap-2">
+                                        <i class="fa-solid fa-droplet-slash text-salmon"></i> Reportes Ciudadanos de Fugas
+                                    </h3>
+                                    <p class="text-xs text-[#4A4A4A]">Incidencias reportadas desde el inicio y el mapa GIS público.</p>
+                                </div>
+                                <span class="px-2.5 py-1 bg-salmon/20 text-salmon font-bold rounded-full text-xs" id="adminLeaksCountBadge">1 Activo</span>
+                            </div>
+
+                            <div class="space-y-3" id="adminLeaksListContainer"></div>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-sm">
+                            <div class="border-b border-slate-100 pb-3 flex justify-between items-center">
+                                <div>
+                                    <h3 class="text-lg font-black text-deep flex items-center gap-2">
+                                        <i class="fa-solid fa-screwdriver-wrench text-sky"></i> Órdenes de Mantenimiento Técnico
+                                    </h3>
+                                    <p class="text-xs text-[#4A4A4A]">Trabajos asignados a cuadrillas en pozos y redes.</p>
+                                </div>
+                                <button onclick="openNewMaintenanceModal()" class="bg-deep hover:bg-[#14497b] text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">
+                                    + Nueva Orden
+                                </button>
+                            </div>
+
+                            <div class="space-y-3" id="maintenanceCardsContainer"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-sm">
+                        <div class="border-b border-slate-100 pb-3">
+                            <h3 class="text-lg font-black text-deep flex items-center gap-2">
+                                <i class="fa-solid fa-bullhorn text-sky"></i> Publicar y Administrar Avisos Comunitarios
+                            </h3>
+                            <p class="text-xs text-[#4A4A4A]">Los avisos publicados se muestran al instante en el Portal Ciudadano.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <form id="newNoticeForm" onsubmit="handleCreateNotice(event)" class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Título del Comunicado</label>
+                                    <input type="text" id="noticeTitle" required placeholder="Ej. Suspensión temporal por reparación en Sector Norte" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] focus:outline-none focus:border-deep">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Descripción / Horarios</label>
+                                    <textarea id="noticeBody" rows="3" required placeholder="Escribe los detalles para la población..." class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] focus:outline-none focus:border-deep"></textarea>
+                                </div>
+                                <button type="submit" class="bg-salmon hover:bg-[#e66c59] text-white font-bold px-5 py-2.5 rounded-xl text-xs transition shadow-md shadow-salmon/20">
+                                    <i class="fa-solid fa-paper-plane mr-1"></i> Publicar Aviso en Portal
+                                </button>
+                            </form>
+
+                            <div class="bg-[#F4F4F4] p-4 rounded-2xl border border-slate-200 space-y-2">
+                                <h4 class="text-xs font-extrabold text-deep uppercase tracking-wider">Avisos Publicados Actualmente</h4>
+                                <div id="adminNoticesMirrorList" class="space-y-2 text-xs"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 7: GIS FULL ADMIN -->
+                <div id="admin-content-gis" class="admin-subcontent hidden space-y-4">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-5 space-y-4 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-lg font-bold text-deep flex items-center gap-2">
+                                <i class="fa-solid fa-map-location-dot text-sky"></i>
+                                Sistema de Información Geográfica (GIS Tezoquipa, Atitalaquia)
+                            </h3>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="openStreetViewAtMapCenter('admin')" class="text-xs bg-salmon hover:bg-[#e66c59] text-white px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-street-view"></i> Entrar a la Calle (360°)
+                                </button>
+                                <button onclick="zoomToStreetLevel('admin')" class="text-xs bg-sky hover:bg-[#5798c9] text-white px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1">
+                                    <i class="fa-solid fa-magnifying-glass-plus"></i> Acercar Máximo
+                                </button>
+                                <button onclick="recenterMapInstance('admin')" class="text-xs bg-deep text-white px-3 py-1.5 rounded-xl font-bold transition">
+                                    <i class="fa-solid fa-crosshairs mr-1"></i> Centrar Tezoquipa
+                                </button>
+                            </div>
+                        </div>
+                        <div id="adminGisMap" class="w-full h-[520px] rounded-2xl relative z-10 border border-slate-200"></div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL 1: REGISTRO / CONTRATO -->
+    <div id="modalRegister" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl relative max-h-[92vh] overflow-y-auto custom-scrollbar">
+            <button onclick="closeRegisterModal()" class="absolute top-5 right-5 text-slate-400 hover:text-[#4A4A4A] text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="space-y-1 text-center sm:text-left">
+                <div class="w-12 h-12 rounded-2xl bg-salmon/20 text-salmon flex items-center justify-center mb-3 mx-auto sm:mx-0">
+                    <i class="fa-solid fa-file-signature text-2xl"></i>
+                </div>
+                <h3 class="text-2xl font-black text-deep">Solicitar Contrato / Registrarse</h3>
+                <p class="text-xs text-[#4A4A4A]">Presiona <strong>Enter</strong> en cada campo para avanzar al siguiente paso automáticamente.</p>
+            </div>
+
+            <form id="formRegister" onsubmit="handleRegistrationSubmit(event)" class="space-y-3.5" novalidate>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-semibold text-[#4A4A4A]">Nombre(s) <span class="text-rose-500">*</span></label>
+                            <span id="cnt-regFirstName" class="text-[10px] font-mono text-slate-400">0/15</span>
+                        </div>
+                        <input type="text" id="regFirstName" maxlength="15" onkeydown="handleEnterNext(event, 'regLastName1', 'firstName')" oninput="handleUpperLetterInput(this, 'firstName')" required placeholder="JUAN CARLOS" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                        <p id="err-regFirstName" class="hidden text-[10px] text-rose-600 font-bold mt-1 flex items-start gap-1">
+                            <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+                            <span></span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-semibold text-[#4A4A4A]">Primer Apellido <span class="text-rose-500">*</span></label>
+                            <span id="cnt-regLastName1" class="text-[10px] font-mono text-slate-400">0/15</span>
+                        </div>
+                        <input type="text" id="regLastName1" maxlength="15" onkeydown="handleEnterNext(event, 'regLastName2', 'lastName1')" oninput="handleUpperLetterInput(this, 'lastName1')" required placeholder="PÉREZ" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                        <p id="err-regLastName1" class="hidden text-[10px] text-rose-600 font-bold mt-1 flex items-start gap-1">
+                            <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+                            <span></span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-semibold text-[#4A4A4A]">Segundo Apellido <span class="text-slate-400 font-normal">(Opc.)</span></label>
+                            <span id="cnt-regLastName2" class="text-[10px] font-mono text-slate-400">0/15</span>
+                        </div>
+                        <input type="text" id="regLastName2" maxlength="15" onkeydown="handleEnterNext(event, 'regPhone', 'lastName2')" oninput="handleUpperLetterInput(this, 'lastName2')" placeholder="GÓMEZ" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                        <p id="err-regLastName2" class="hidden text-[10px] text-rose-600 font-bold mt-1 flex items-start gap-1">
+                            <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+                            <span></span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Teléfono México (+52) <span class="text-rose-500">*</span></label>
+                        <div class="flex items-stretch">
+                            <span class="inline-flex items-center gap-1.5 px-3 bg-deep text-white font-bold text-xs rounded-l-xl border border-deep select-none">
+                                🇲🇽 +52
+                            </span>
+                            <input type="tel" id="regPhone" maxlength="10" onkeydown="handleEnterNext(event, 'regEmail', 'phone')" oninput="handleMexicoPhoneInput(this)" required placeholder="7781234567" class="w-full bg-[#F4F4F4] border border-l-0 border-slate-200 rounded-r-xl px-3 py-2.5 text-sm font-mono font-bold text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                        </div>
+                        <p id="ok-regPhone" class="hidden text-[10px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span></span>
+                        </p>
+                        <p id="err-regPhone" class="hidden text-[11px] text-rose-600 font-bold mt-1 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <span></span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Correo Gmail / Real <span class="text-rose-500">*</span></label>
+                        <div class="flex gap-1.5">
+                            <input type="email" id="regEmail" onkeydown="handleEnterEmail(event)" onblur="verifyEmailExistsLive()" oninput="resetEmailVerification()" required placeholder="tunombre@gmail.com" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                            <button type="button" onclick="verifyEmailExistsLive(true)" title="Verificar existencia del correo" class="bg-sky/20 hover:bg-sky/30 text-deep font-bold px-3 rounded-xl text-xs transition shrink-0">
+                                Verificar
+                            </button>
+                        </div>
+                        <p id="status-regEmail" class="hidden text-[10px] text-sky font-bold mt-1 flex items-center gap-1">
+                            <i class="fa-solid fa-spinner fa-spin"></i>
+                            <span>Comprobando que el Gmail exista...</span>
+                        </p>
+                        <p id="ok-regEmail" class="hidden text-[10px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span></span>
+                        </p>
+                        <p id="err-regEmail" class="hidden text-[11px] text-rose-600 font-bold mt-1 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <span></span>
+                        </p>
+                    </div>
+                </div>
+
+                <div id="emailCodeVerificationBox" class="hidden bg-sky/10 border border-sky/40 p-3 rounded-2xl space-y-2">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-deep" id="emailCodePromptText">
+                            Ingresa el código de 6 dígitos enviado a tu correo para confirmar que existe:
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="regEmailCodeInput" maxlength="6" onkeydown="if(event.key==='Enter'){event.preventDefault(); confirmEmailCode();}" oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="000000" class="w-28 bg-white border border-deep rounded-xl px-3 py-1.5 text-center font-mono font-black text-sm text-deep tracking-widest focus:outline-none">
+                            <button type="button" onclick="confirmEmailCode()" class="bg-deep hover:bg-[#14497b] text-white font-bold px-3 py-1.5 rounded-xl text-xs transition">
+                                Confirmar
+                            </button>
+                        </div>
+                    </div>
+                    <p id="err-emailCode" class="hidden text-[10px] text-rose-600 font-bold"></p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Calle / Barrio en Tezoquipa, Atitalaquia <span class="text-rose-500">*</span></label>
+                        <select id="regStreet" onchange="updateFullAddressPreview()" onkeydown="handleEnterNext(event, 'regHouseNumber', 'street')" required class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                            <option value="">-- Selecciona tu calle en Tezoquipa, Atitalaquia --</option>
+                            <optgroup label="Avenidas y Calles Principales de Tezoquipa, Atitalaquia">
+                                <option value="Av. Tezoquipa">Av. Tezoquipa</option>
+                                <option value="Av. Principal Tezoquipa">Av. Principal Tezoquipa</option>
+                                <option value="Av. Miguel Hidalgo">Av. Miguel Hidalgo</option>
+                                <option value="Av. Independencia">Av. Independencia</option>
+                                <option value="Calle Benito Juárez">Calle Benito Juárez</option>
+                                <option value="Calle José María Morelos">Calle José María Morelos</option>
+                                <option value="Calle 16 de Septiembre">Calle 16 de Septiembre</option>
+                                <option value="Calle 5 de Mayo">Calle 5 de Mayo</option>
+                                <option value="Calle 20 de Noviembre">Calle 20 de Noviembre</option>
+                                <option value="Calle Reforma">Calle Reforma</option>
+                                <option value="Calle Emiliano Zapata">Calle Emiliano Zapata</option>
+                                <option value="Calle Francisco I. Madero">Calle Francisco I. Madero</option>
+                                <option value="Calle Vicente Guerrero">Calle Vicente Guerrero</option>
+                                <option value="Calle Ignacio Zaragoza">Calle Ignacio Zaragoza</option>
+                                <option value="Calle Niños Héroes">Calle Niños Héroes</option>
+                                <option value="Calle Lázaro Cárdenas">Calle Lázaro Cárdenas</option>
+                                <option value="Calle Álvaro Obregón">Calle Álvaro Obregón</option>
+                                <option value="Calle Venustiano Carranza">Calle Venustiano Carranza</option>
+                                <option value="Calle Cuauhtémoc">Calle Cuauhtémoc</option>
+                                <option value="Calle Aldama">Calle Aldama</option>
+                                <option value="Calle Allende">Calle Allende</option>
+                                <option value="Calle Abasolo">Calle Abasolo</option>
+                                <option value="Calle Matamoros">Calle Matamoros</option>
+                                <option value="Calle Galeana">Calle Galeana</option>
+                                <option value="Calle Mina">Calle Mina</option>
+                                <option value="Calle Rayón">Calle Rayón</option>
+                                <option value="Calle Pino Suárez">Calle Pino Suárez</option>
+                                <option value="Calle Melchor Ocampo">Calle Melchor Ocampo</option>
+                                <option value="Calle Guillermo Prieto">Calle Guillermo Prieto</option>
+                                <option value="Calle Leona Vicario">Calle Leona Vicario</option>
+                                <option value="Calle Josefa Ortiz de Domínguez">Calle Josefa Ortiz de Domínguez</option>
+                                <option value="Calle Sor Juana Inés de la Cruz">Calle Sor Juana Inés de la Cruz</option>
+                                <option value="Calle Nicolás Bravo">Calle Nicolás Bravo</option>
+                                <option value="Calle Mariano Escobedo">Calle Mariano Escobedo</option>
+                                <option value="Calle Aquiles Serdán">Calle Aquiles Serdán</option>
+                                <option value="Calle Belisario Domínguez">Calle Belisario Domínguez</option>
+                                <option value="Calle Francisco Villa">Calle Francisco Villa</option>
+                                <option value="Calle Revolución">Calle Revolución</option>
+                                <option value="Calle Constitución">Calle Constitución</option>
+                                <option value="Calle Libertad">Calle Libertad</option>
+                                <option value="Calle Progreso">Calle Progreso</option>
+                                <option value="Calle La Paz">Calle La Paz</option>
+                                <option value="Calle Del Agua">Calle Del Agua</option>
+                                <option value="Calle Del Pozo">Calle Del Pozo</option>
+                                <option value="Calle Del Canal">Calle Del Canal</option>
+                                <option value="Calle Las Flores">Calle Las Flores</option>
+                                <option value="Calle Los Pinos">Calle Los Pinos</option>
+                                <option value="Calle Los Sauces">Calle Los Sauces</option>
+                                <option value="Calle Los Álamos">Calle Los Álamos</option>
+                                <option value="Calle El Sabino">Calle El Sabino</option>
+                                <option value="Calle El Mezquite">Calle El Mezquite</option>
+                                <option value="Calle San José">Calle San José</option>
+                                <option value="Calle San Isidro">Calle San Isidro</option>
+                                <option value="Calle Santa Cruz">Calle Santa Cruz</option>
+                                <option value="Calle Guadalupe">Calle Guadalupe</option>
+                            </optgroup>
+                            <optgroup label="Carreteras, Caminos, Cerradas y Barrios de Tezoquipa, Atitalaquia">
+                                <option value="Carretera Atitalaquia - Tezoquipa">Carretera Atitalaquia - Tezoquipa</option>
+                                <option value="Carretera Tezoquipa - Tlahuelilpan">Carretera Tezoquipa - Tlahuelilpan</option>
+                                <option value="Carretera Tezoquipa - Tlaxcoapan">Carretera Tezoquipa - Tlaxcoapan</option>
+                                <option value="Camino Real a Tezoquipa">Camino Real a Tezoquipa</option>
+                                <option value="Camino al Pozo Principal Tezoquipa">Camino al Pozo Principal Tezoquipa</option>
+                                <option value="Camino al Tanque Ejidal Tezoquipa">Camino al Tanque Ejidal Tezoquipa</option>
+                                <option value="Camino a El Dendho">Camino a El Dendho</option>
+                                <option value="Camino a El Tablón">Camino a El Tablón</option>
+                                <option value="Camino a Bojay">Camino a Bojay</option>
+                                <option value="Camino Parcelario Tezoquipa">Camino Parcelario Tezoquipa</option>
+                                <option value="Cerrada Tezoquipa">Cerrada Tezoquipa</option>
+                                <option value="Cerrada Hidalgo">Cerrada Hidalgo</option>
+                                <option value="Cerrada Morelos">Cerrada Morelos</option>
+                                <option value="Cerrada Juárez">Cerrada Juárez</option>
+                                <option value="Cerrada del Pozo">Cerrada del Pozo</option>
+                                <option value="Privada Las Flores">Privada Las Flores</option>
+                                <option value="Privada San José">Privada San José</option>
+                                <option value="Privada El Cerrito">Privada El Cerrito</option>
+                                <option value="Barrio Centro, Tezoquipa">Barrio Centro, Tezoquipa</option>
+                                <option value="Barrio El Cerrito, Tezoquipa">Barrio El Cerrito, Tezoquipa</option>
+                                <option value="Barrio La Loma, Tezoquipa">Barrio La Loma, Tezoquipa</option>
+                                <option value="Barrio Abajo, Tezoquipa">Barrio Abajo, Tezoquipa</option>
+                                <option value="Barrio Arriba, Tezoquipa">Barrio Arriba, Tezoquipa</option>
+                                <option value="Colonia Ejidal Tezoquipa">Colonia Ejidal Tezoquipa</option>
+                            </optgroup>
+                        </select>
+                        <p id="err-regStreet" class="hidden text-[11px] text-rose-600 font-bold mt-1 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <span></span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Número de Casa <span class="text-rose-500">*</span></label>
+                        <input type="text" id="regHouseNumber" maxlength="10" onkeydown="handleEnterNext(event, 'regType', 'houseNumber')" oninput="handleHouseNumberInput(this)" required placeholder="Ej. 102 o S/N" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-mono font-bold uppercase text-deep focus:outline-none focus:border-deep transition">
+                        <p id="err-regHouseNumber" class="hidden text-[11px] text-rose-600 font-bold mt-1 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <span></span>
+                        </p>
+                    </div>
+                </div>
+
+                <div id="addressPreviewBox" class="hidden bg-[#F4F4F4] border border-slate-200 rounded-xl px-3.5 py-2 flex items-center justify-between text-xs">
+                    <span class="text-slate-500 font-semibold"><i class="fa-solid fa-house-chimney text-deep mr-1.5"></i>Domicilio del Contrato:</span>
+                    <strong id="addressPreviewText" class="text-deep font-extrabold"></strong>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Tipo de Servicio</label>
+                        <select id="regType" onkeydown="handleEnterNext(event, 'regPassword', null)" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-[#4A4A4A] focus:outline-none focus:border-deep">
+                            <option value="Doméstico">Doméstico Habitacional</option>
+                            <option value="Comercial">Comercial</option>
+                            <option value="Industrial">Industrial</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Contraseña de Cuenta <span class="text-rose-500">*</span></label>
+                        <input type="password" id="regPassword" onkeydown="handleEnterNext(event, 'btnSubmitRegister', 'password')" oninput="validateRegField('password')" required placeholder="Mínimo 6 caracteres" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-[#4A4A4A] focus:outline-none focus:border-deep transition">
+                        <p id="err-regPassword" class="hidden text-[11px] text-rose-600 font-bold mt-1 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <span></span>
+                        </p>
+                    </div>
+                </div>
+
+                <div id="regGeneralError" class="hidden text-xs text-rose-600 font-bold text-center bg-rose-50 border border-rose-200 p-2.5 rounded-xl">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Corrige los campos marcados en rojo antes de continuar.
+                </div>
+
+                <div class="pt-1">
+                    <button type="submit" id="btnSubmitRegister" class="w-full bg-salmon hover:bg-[#e66c59] text-white font-bold py-3.5 rounded-xl transition shadow-lg shadow-salmon/25 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check"></i>
+                        Completar Registro e Ingresar Directo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PANTALLA EMERGENTE DE VERIFICACIÓN DE DATOS -->
+    <div id="modalConfirmRegisterData" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white border-2 border-deep rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-2xl relative">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 border border-amber-300 flex items-center justify-center mx-auto shadow-sm">
+                    <i class="fa-solid fa-clipboard-question text-3xl"></i>
+                </div>
+                <h3 class="text-xl font-black text-deep">¿Tus datos están bien puestos?</h3>
+                <p class="text-xs text-[#4A4A4A]">Revisa cuidadosamente que toda tu información sea correcta antes de generar tu contrato en HIDROZEN:</p>
+            </div>
+
+            <div class="bg-[#F4F4F4] border border-slate-200 rounded-2xl p-4 space-y-2.5 text-xs">
+                <div class="flex justify-between items-start border-b border-slate-200 pb-2 gap-2">
+                    <span class="text-slate-500 font-semibold">Titular:</span>
+                    <strong id="confirmSummaryName" class="text-deep font-black text-right uppercase"></strong>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                    <span class="text-slate-500 font-semibold">Teléfono (+52):</span>
+                    <strong id="confirmSummaryPhone" class="text-deep font-mono font-bold"></strong>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-200 pb-2 gap-2">
+                    <span class="text-slate-500 font-semibold">Correo Gmail:</span>
+                    <strong id="confirmSummaryEmail" class="text-deep font-bold break-all text-right"></strong>
+                </div>
+                <div class="flex justify-between items-start border-b border-slate-200 pb-2 gap-2">
+                    <span class="text-slate-500 font-semibold">Domicilio Predio:</span>
+                    <strong id="confirmSummaryAddress" class="text-deep font-bold text-right"></strong>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-500 font-semibold">Tipo de Servicio:</span>
+                    <span id="confirmSummaryType" class="px-2.5 py-0.5 bg-sky/20 text-deep font-extrabold rounded-full"></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button type="button" onclick="cancelRegistrationConfirmation()" class="w-full bg-slate-100 hover:bg-slate-200 text-[#4A4A4A] font-bold py-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 border border-slate-300">
+                    <i class="fa-solid fa-pen-to-square"></i> No, corregir datos
+                </button>
+                <button type="button" id="btnConfirmAndProceedRegister" onclick="confirmAndExecuteRegistration()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs transition shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-circle-check"></i> Sí, continuar registro
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL INICIAR SESIÓN EN CUENTA CIUDADANA EXISTENTE -->
+    <div id="modalCitizenLogin" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl relative">
+            <button onclick="closeCitizenLoginModal()" class="absolute top-5 right-5 text-slate-400 hover:text-[#4A4A4A] text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-sky/20 text-deep border border-sky/30 flex items-center justify-center mx-auto mb-2">
+                    <i class="fa-solid fa-user-lock text-2xl"></i>
+                </div>
+                <h3 class="text-2xl font-black text-deep">Iniciar Sesión en Mi Cuenta</h3>
+                <p class="text-xs text-[#4A4A4A]">Ingresa tu correo electrónico o número de contrato y tu contraseña para ver tu estado de cuenta.</p>
+            </div>
+
+            <div class="bg-sky/10 border border-sky/30 p-3 rounded-2xl text-xs text-deep text-center font-medium">
+                <strong>Cuenta de Prueba Registrada:</strong><br>
+                Usuario: <code class="text-salmon font-bold">juan@gmail.com</code> o <code class="text-salmon font-bold">TZP-2026-0001</code><br>
+                Contraseña: <code class="text-salmon font-bold">123456</code>
+            </div>
+
+            <form id="formCitizenLogin" onsubmit="handleCitizenLoginSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Correo Electrónico o No. de Contrato</label>
+                    <input type="text" id="citizenLoginUser" required placeholder="Ej. juan@gmail.com o TZP-2026-0001" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-[#4A4A4A] focus:outline-none focus:border-deep">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Contraseña</label>
+                    <input type="password" id="citizenLoginPass" required placeholder="••••••••" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-[#4A4A4A] focus:outline-none focus:border-deep">
+                </div>
+
+                <div id="citizenLoginErrorMsg" class="hidden text-xs text-rose-600 font-bold text-center bg-rose-50 border border-rose-200 p-2 rounded-xl">
+                    Usuario o contraseña incorrectos. Verifica tus datos.
+                </div>
+
+                <button type="submit" id="btnSubmitCitizenLogin" class="w-full bg-deep hover:bg-[#14497b] text-white font-bold py-3 rounded-xl transition shadow-md shadow-deep/20 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> Entrar a Mi Cuenta
+                </button>
+            </form>
+
+            <div class="text-center text-xs text-slate-500 border-t border-slate-100 pt-3">
+                ¿Aún no tienes contrato registrado?
+                <button type="button" onclick="closeCitizenLoginModal(); openRegisterModal();" class="text-salmon font-bold hover:underline ml-1">Regístrate aquí</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: LOGIN ADMIN -->
+    <div id="modalLogin" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl relative">
+            <button onclick="closeLoginModal()" class="absolute top-5 right-5 text-slate-400 hover:text-[#4A4A4A] text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-deep/10 text-deep border border-deep/20 flex items-center justify-center mx-auto mb-2">
+                    <i class="fa-solid fa-shield-halved text-2xl"></i>
+                </div>
+                <h3 class="text-2xl font-black text-deep">Acceso Administrativo</h3>
+                <p class="text-xs text-[#4A4A4A]">Acceso restringido únicamente para personal autorizado de HIDROZEN Tezoquipa.</p>
+            </div>
+
+            <div class="bg-sky/10 border border-sky/30 p-3 rounded-2xl text-xs text-deep text-center font-medium">
+                <strong>Credenciales de Demostración:</strong><br>
+                Usuario: <code class="text-salmon font-bold">admin</code> | Contraseña: <code class="text-salmon font-bold">admin123</code>
+            </div>
+
+            <form id="formLogin" onsubmit="handleAdminLoginSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Usuario Administrativo</label>
+                    <input type="text" id="loginUsername" required placeholder="admin" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-[#4A4A4A] focus:outline-none focus:border-deep">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Contraseña</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-[#4A4A4A] focus:outline-none focus:border-deep">
+                </div>
+
+                <div id="loginErrorMsg" class="hidden text-xs text-rose-600 font-bold text-center">
+                    Usuario o contraseña incorrectos. Por favor reintenta.
+                </div>
+
+                <button type="submit" class="w-full bg-deep hover:bg-[#14497b] text-white font-bold py-3 rounded-xl transition shadow-md shadow-deep/20">
+                    Ingresar al Panel de Control
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: RECIBO IMPRESO OFICIAL -->
+    <div id="modalReceipt" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative">
+            <button onclick="closeReceiptModal()" class="absolute top-4 right-4 text-slate-400 hover:text-[#4A4A4A] text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div id="printable-section" class="bg-white text-[#4A4A4A] p-6 rounded-2xl space-y-4 text-xs font-sans border border-slate-200">
+                <div id="printable-content"></div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="window.print()" class="flex-1 bg-deep hover:bg-[#14497b] text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-print"></i> Imprimir / Guardar PDF
+                </button>
+                <button onclick="closeReceiptModal()" class="bg-slate-100 hover:bg-slate-200 text-[#4A4A4A] font-bold px-4 py-2.5 rounded-xl text-xs transition">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: PASARELA DE PAGO CIUDADANO -->
+    <div id="modalCitizenPay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+            <button onclick="closeCitizenPayModal()" class="absolute top-4 right-4 text-slate-400 hover:text-[#4A4A4A] text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="space-y-1">
+                <h3 class="text-xl font-black text-deep flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-emerald-600"></i> Confirmar Pago de Servicio
+                </h3>
+                <p class="text-xs text-[#4A4A4A]" id="citizenPayModalSummary">Liquidación de periodos seleccionados.</p>
+            </div>
+
+            <div class="bg-[#F4F4F4] p-4 rounded-2xl border border-slate-200 flex justify-between items-center">
+                <span class="text-xs font-bold text-[#4A4A4A] uppercase">Total a Pagar:</span>
+                <span class="text-2xl font-black text-salmon" id="citizenPayModalAmount">$0.00 MXN</span>
+            </div>
+
+            <form onsubmit="handleCitizenPaySubmit(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Método de Pago</label>
+                    <select id="citizenPayMethodSelect" onchange="toggleCitizenCardFields(this.value)" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-deep font-bold">
+                        <option value="Tarjeta Débito/Crédito">Tarjeta de Débito o Crédito</option>
+                        <option value="Transferencia SPEI">Transferencia Electrónica SPEI</option>
+                    </select>
+                </div>
+
+                <div id="citizenCardFields" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Titular de la Tarjeta</label>
+                        <input type="text" id="cardHolderName" placeholder="Ej. JUAN PÉREZ GÓMEZ" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Número de Tarjeta</label>
+                        <input type="text" id="cardNumberInput" placeholder="4532 •••• •••• 8901" maxlength="19" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] font-mono">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Vencimiento</label>
+                            <input type="text" placeholder="09/29" maxlength="5" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">CVV</label>
+                            <input type="password" placeholder="•••" maxlength="4" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A] font-mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="citizenSpeiInfo" class="hidden bg-sky/10 border border-sky/30 p-3 rounded-xl text-xs space-y-1">
+                    <strong class="text-deep block">Datos SPEI BBVA México:</strong>
+                    <div>CLABE: <strong class="font-mono">012 290 00118923481 2</strong></div>
+                    <div>Referencia: <strong class="font-mono text-salmon" id="speiModalRef">TZP-39482-2026</strong></div>
+                </div>
+
+                <button type="submit" class="w-full bg-salmon hover:bg-[#e66c59] text-white font-bold py-3 rounded-xl transition text-xs shadow-md shadow-salmon/20 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-circle-check"></i> Procesar Pago y Generar Comprobante
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 5: REPORTAR AUTO-LECTURA CIUDADANA -->
+    <div id="modalSelfReading" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <button onclick="closeSelfReadingModal()" class="absolute top-4 right-4 text-slate-400 hover:text-[#4A4A4A] text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="space-y-1">
+                <h3 class="text-xl font-black text-deep flex items-center gap-2">
+                    <i class="fa-solid fa-gauge text-sky"></i> Reportar Lectura de Medidor
+                </h3>
+                <p class="text-xs text-[#4A4A4A]">Ingresa los números negros que marca tu medidor físico para actualizar tu consumo.</p>
+            </div>
+
+            <form onsubmit="handleSelfReadingSubmit(event)" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Lectura Anterior</label>
+                        <input type="number" id="selfPrevReading" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-600 font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Nueva Lectura (m³)</label>
+                        <input type="number" id="selfNewReading" oninput="updateSelfReadingPreview()" required class="w-full bg-[#F4F4F4] border border-slate-300 rounded-xl px-3 py-2 text-xs text-deep font-mono font-bold focus:outline-none focus:border-deep">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Periodo Correspondiente</label>
+                    <input type="text" id="selfPeriodInput" value="Noviembre 2026" required class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-[#4A4A4A]">
+                </div>
+
+                <div class="bg-sky/10 border border-sky/30 p-3 rounded-2xl flex justify-between items-center text-xs">
+                    <div>
+                        <span class="text-slate-500 block text-[10px] uppercase font-bold">Consumo Calculado</span>
+                        <strong class="text-deep text-sm" id="selfCalcM3">0 m³</strong>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500 block text-[10px] uppercase font-bold">Cargo Estimado</span>
+                        <strong class="text-salmon text-sm" id="selfCalcCost">$0.00 MXN</strong>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-deep hover:bg-[#14497b] text-white font-bold py-3 rounded-xl transition text-xs shadow-md">
+                    Guardar Lectura en Mi Historial
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 6: EDITAR CONSUMO DE UN PERIODO (ADMIN) -->
+    <div id="modalEditReadingItem" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
+            <button onclick="closeEditReadingModal()" class="absolute top-4 right-4 text-slate-400 hover:text-[#4A4A4A] text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="space-y-1">
+                <h3 class="text-xl font-black text-deep flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-salmon"></i> Modificar Lectura y Consumo
+                </h3>
+                <p class="text-xs text-[#4A4A4A]" id="editModalUserSubtitle">Ajuste administrativo de lectura.</p>
+            </div>
+
+            <form onsubmit="handleSaveEditedReading(event)" class="space-y-3">
+                <input type="hidden" id="editReadingUserId">
+                <input type="hidden" id="editReadingIndex">
+
+                <div>
+                    <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Nombre del Periodo</label>
+                    <input type="text" id="editReadingPeriod" required class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2 text-xs text-deep font-bold">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Lectura Anterior (m³)</label>
+                        <input type="number" id="editReadingPrev" oninput="recalcEditModalPreview()" required class="w-full bg-[#F4F4F4] border border-slate-300 rounded-xl px-3 py-2 text-xs text-deep font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Lectura Actual (m³)</label>
+                        <input type="number" id="editReadingCurr" oninput="recalcEditModalPreview()" required class="w-full bg-[#F4F4F4] border border-slate-300 rounded-xl px-3 py-2 text-xs text-deep font-mono font-bold">
+                    </div>
+                </div>
+
+                <div class="bg-[#F4F4F4] p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs">
+                    <div>
+                        <span class="text-[10px] text-slate-500 uppercase font-bold block">Nuevo Consumo Neto</span>
+                        <strong class="text-deep text-base" id="editModalNetM3">0 m³</strong>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-500 uppercase font-bold block">Nuevo Importe Total</span>
+                        <strong class="text-salmon text-base" id="editModalNetCost">$0.00 MXN</strong>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-salmon hover:bg-[#e66c59] text-white font-bold py-3 rounded-xl transition text-xs shadow-md">
+                    Aplicar Cambios y Recalcular Cuenta
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Archivo JavaScript Separado -->
+    <script src="app.js"></script>
+</body>
+</html>
