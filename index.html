@@ -120,7 +120,7 @@
 
         <!-- SECCIÓN 1: LANDING / INICIO PÚBLICO -->
         <section id="view-landing" class="min-h-[calc(100vh-5rem)] flex flex-col">
-            <div class="hero-light-bg py-12 px-4 sm:px-6 lg:px-8">
+            <div class="hero-light-bg flex-1 flex items-center py-12 px-4 sm:px-6 lg:px-8">
                 <div class="max-w-5xl mx-auto text-center space-y-6">
                     <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 border border-white/40 text-deep text-sm font-bold backdrop-blur-md shadow-md">
                         <i class="fa-solid fa-circle-check text-emerald-600"></i> Sistema de Agua Potable Tezoquipa, Atitalaquia, Hidalgo
@@ -168,246 +168,7 @@
                                 <i class="fa-solid fa-clock-rotate-left text-xl"></i>
                             </div>
                             <h3 class="text-deep font-bold">Atención de Fugas 24/7</h3>
-                            <p class="text-xs text-[#4A4A4A] mt-1">Reporta abajo sin necesidad de iniciar sesión.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- SECCIÓN DIRECTA EN EL INICIO: REPORTE DE FUGAS O FALLAS -->
-            <div class="max-w-7xl mx-auto w-full py-10 px-4 sm:px-6 lg:px-8 space-y-6">
-                <div class="text-center sm:text-left">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-salmon/15 text-salmon text-xs font-extrabold uppercase tracking-wider">
-                        <i class="fa-solid fa-bolt"></i> Atención Inmediata Sin Registro • Tezoquipa, Atitalaquia
-                    </span>
-                    <h2 class="text-2xl sm:text-3xl font-black text-deep mt-2">Reportar Fuga o Falla en la Red Pública</h2>
-                    <p class="text-xs sm:text-sm text-[#4A4A4A]">Completa los datos para enviar una cuadrilla de inmediato a calles de Tezoquipa, Atitalaquia, Hidalgo.</p>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 flex flex-col justify-between space-y-4 shadow-md">
-                        <div>
-                            <div class="border-b border-slate-100 pb-3 mb-4">
-                                <h3 class="text-xl font-black text-deep flex items-center gap-2">
-                                    <i class="fa-solid fa-triangle-exclamation text-salmon"></i>
-                                    Reportar Fuga o Falla
-                                </h3>
-                                <p class="text-xs text-[#4A4A4A] mt-0.5">Enviado directamente a las cuadrillas de HIDROZEN.</p>
-                            </div>
-
-                            <form id="landingLeakForm" onsubmit="handleLeakSubmitFromContext(event, 'landing')" class="space-y-3.5" novalidate>
-                                <div class="space-y-2">
-                                    <label class="block text-xs font-bold text-[#4A4A4A]">Nombre Completo (Mayúsculas automáticas, máx. 15 letras) <span class="text-rose-500">*</span></label>
-                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                        <div>
-                                            <div class="flex justify-between items-center mb-0.5">
-                                                <span class="text-[10px] font-bold text-slate-500">Nombre(s) *</span>
-                                                <span id="cnt-landingLeakFirstName" class="text-[9px] font-mono text-slate-400">0/15</span>
-                                            </div>
-                                            <input type="text" id="landingLeakFirstName" maxlength="15" onkeydown="handleEnterLeakNext(event, 'landingLeakLastName1', 'firstName')" oninput="handleLeakUpperLetterInput(this, 'firstName')" required placeholder="JUAN CARLOS" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
-                                            <p id="err-landingLeakFirstName" class="hidden text-[10px] text-rose-600 font-bold mt-0.5 leading-tight"><span></span></p>
-                                        </div>
-
-                                        <div>
-                                            <div class="flex justify-between items-center mb-0.5">
-                                                <span class="text-[10px] font-bold text-slate-500">1er Apellido *</span>
-                                                <span id="cnt-landingLeakLastName1" class="text-[9px] font-mono text-slate-400">0/15</span>
-                                            </div>
-                                            <input type="text" id="landingLeakLastName1" maxlength="15" onkeydown="handleEnterLeakNext(event, 'landingLeakLastName2', 'lastName1')" oninput="handleLeakUpperLetterInput(this, 'lastName1')" required placeholder="PÉREZ" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
-                                            <p id="err-landingLeakLastName1" class="hidden text-[10px] text-rose-600 font-bold mt-0.5 leading-tight"><span></span></p>
-                                        </div>
-
-                                        <div>
-                                            <div class="flex justify-between items-center mb-0.5">
-                                                <span class="text-[10px] font-bold text-slate-500">2do Apellido</span>
-                                                <span id="cnt-landingLeakLastName2" class="text-[9px] font-mono text-slate-400">0/15</span>
-                                            </div>
-                                            <input type="text" id="landingLeakLastName2" maxlength="15" onkeydown="handleEnterLeakNext(event, 'landingLeakPhone', 'lastName2')" oninput="handleLeakUpperLetterInput(this, 'lastName2')" placeholder="GÓMEZ" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
-                                            <p id="err-landingLeakLastName2" class="hidden text-[10px] text-rose-600 font-bold mt-0.5 leading-tight"><span></span></p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs font-bold text-[#4A4A4A] mb-1">Teléfono de México (+52) <span class="text-rose-500">*</span></label>
-                                    <div class="flex items-stretch">
-                                        <span class="inline-flex items-center gap-1.5 px-3 bg-deep text-white font-bold text-xs rounded-l-2xl border border-deep select-none">
-                                            🇲🇽 +52
-                                        </span>
-                                        <input type="tel" id="landingLeakPhone" maxlength="10" onkeydown="handleEnterLeakNext(event, 'landingLeakStreetSelect', 'phone')" oninput="handleLeakMexicoPhoneInput(this)" required placeholder="7781234567" class="w-full bg-[#F4F4F4] border border-l-0 border-slate-200 rounded-r-2xl px-3.5 py-2.5 text-sm font-mono font-bold text-[#4A4A4A] focus:outline-none focus:border-deep transition">
-                                    </div>
-                                    <p id="ok-landingLeakPhone" class="hidden text-[10px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
-                                        <i class="fa-solid fa-circle-check"></i>
-                                        <span></span>
-                                    </p>
-                                    <p id="err-landingLeakPhone" class="hidden text-[10px] text-rose-600 font-bold mt-1 flex items-center gap-1">
-                                        <i class="fa-solid fa-circle-exclamation"></i>
-                                        <span></span>
-                                    </p>
-                                </div>
-
-                                <div class="space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <label class="block text-xs font-bold text-[#4A4A4A]">Calle de Tezoquipa, Atitalaquia, Hgo. <span class="text-rose-500">*</span></label>
-                                        <span id="landingGeocodeBadge" class="text-[10px] font-bold text-sky"></span>
-                                    </div>
-                                    <div class="flex gap-2">
-                                        <select id="landingLeakStreetSelect" onchange="handleLandingStreetChange()" onkeydown="handleEnterLeakNext(event, 'landingLeakHouseRef', 'street')" required class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3 py-2.5 text-xs font-bold text-[#4A4A4A] focus:outline-none focus:border-deep transition">
-                                            <option value="">-- Selecciona la calle en Tezoquipa, Atitalaquia --</option>
-                                            <optgroup label="Avenidas y Calles Principales de Tezoquipa, Atitalaquia">
-                                                <option value="Av. Tezoquipa">Av. Tezoquipa</option>
-                                                <option value="Av. Principal Tezoquipa">Av. Principal Tezoquipa</option>
-                                                <option value="Av. Miguel Hidalgo">Av. Miguel Hidalgo</option>
-                                                <option value="Av. Independencia">Av. Independencia</option>
-                                                <option value="Calle Benito Juárez">Calle Benito Juárez</option>
-                                                <option value="Calle José María Morelos">Calle José María Morelos</option>
-                                                <option value="Calle 16 de Septiembre">Calle 16 de Septiembre</option>
-                                                <option value="Calle 5 de Mayo">Calle 5 de Mayo</option>
-                                                <option value="Calle 20 de Noviembre">Calle 20 de Noviembre</option>
-                                                <option value="Calle Reforma">Calle Reforma</option>
-                                                <option value="Calle Emiliano Zapata">Calle Emiliano Zapata</option>
-                                                <option value="Calle Francisco I. Madero">Calle Francisco I. Madero</option>
-                                                <option value="Calle Vicente Guerrero">Calle Vicente Guerrero</option>
-                                                <option value="Calle Ignacio Zaragoza">Calle Ignacio Zaragoza</option>
-                                                <option value="Calle Niños Héroes">Calle Niños Héroes</option>
-                                                <option value="Calle Lázaro Cárdenas">Calle Lázaro Cárdenas</option>
-                                                <option value="Calle Álvaro Obregón">Calle Álvaro Obregón</option>
-                                                <option value="Calle Venustiano Carranza">Calle Venustiano Carranza</option>
-                                                <option value="Calle Cuauhtémoc">Calle Cuauhtémoc</option>
-                                                <option value="Calle Aldama">Calle Aldama</option>
-                                                <option value="Calle Allende">Calle Allende</option>
-                                                <option value="Calle Abasolo">Calle Abasolo</option>
-                                                <option value="Calle Matamoros">Calle Matamoros</option>
-                                                <option value="Calle Galeana">Calle Galeana</option>
-                                                <option value="Calle Mina">Calle Mina</option>
-                                                <option value="Calle Rayón">Calle Rayón</option>
-                                                <option value="Calle Pino Suárez">Calle Pino Suárez</option>
-                                                <option value="Calle Melchor Ocampo">Calle Melchor Ocampo</option>
-                                                <option value="Calle Guillermo Prieto">Calle Guillermo Prieto</option>
-                                                <option value="Calle Leona Vicario">Calle Leona Vicario</option>
-                                                <option value="Calle Josefa Ortiz de Domínguez">Calle Josefa Ortiz de Domínguez</option>
-                                                <option value="Calle Sor Juana Inés de la Cruz">Calle Sor Juana Inés de la Cruz</option>
-                                                <option value="Calle Nicolás Bravo">Calle Nicolás Bravo</option>
-                                                <option value="Calle Mariano Escobedo">Calle Mariano Escobedo</option>
-                                                <option value="Calle Aquiles Serdán">Calle Aquiles Serdán</option>
-                                                <option value="Calle Belisario Domínguez">Calle Belisario Domínguez</option>
-                                                <option value="Calle Francisco Villa">Calle Francisco Villa</option>
-                                                <option value="Calle Revolución">Calle Revolución</option>
-                                                <option value="Calle Constitución">Calle Constitución</option>
-                                                <option value="Calle Libertad">Calle Libertad</option>
-                                                <option value="Calle Progreso">Calle Progreso</option>
-                                                <option value="Calle La Paz">Calle La Paz</option>
-                                                <option value="Calle Del Agua">Calle Del Agua</option>
-                                                <option value="Calle Del Pozo">Calle Del Pozo</option>
-                                                <option value="Calle Del Canal">Calle Del Canal</option>
-                                                <option value="Calle Las Flores">Calle Las Flores</option>
-                                                <option value="Calle Los Pinos">Calle Los Pinos</option>
-                                                <option value="Calle Los Sauces">Calle Los Sauces</option>
-                                                <option value="Calle Los Álamos">Calle Los Álamos</option>
-                                                <option value="Calle El Sabino">Calle El Sabino</option>
-                                                <option value="Calle El Mezquite">Calle El Mezquite</option>
-                                                <option value="Calle San José">Calle San José</option>
-                                                <option value="Calle San Isidro">Calle San Isidro</option>
-                                                <option value="Calle Santa Cruz">Calle Santa Cruz</option>
-                                                <option value="Calle Guadalupe">Calle Guadalupe</option>
-                                            </optgroup>
-                                            <optgroup label="Carreteras, Caminos, Cerradas y Barrios de Tezoquipa, Atitalaquia">
-                                                <option value="Carretera Atitalaquia - Tezoquipa">Carretera Atitalaquia - Tezoquipa</option>
-                                                <option value="Carretera Tezoquipa - Tlahuelilpan">Carretera Tezoquipa - Tlahuelilpan</option>
-                                                <option value="Carretera Tezoquipa - Tlaxcoapan">Carretera Tezoquipa - Tlaxcoapan</option>
-                                                <option value="Camino Real a Tezoquipa">Camino Real a Tezoquipa</option>
-                                                <option value="Camino al Pozo Principal Tezoquipa">Camino al Pozo Principal Tezoquipa</option>
-                                                <option value="Camino al Tanque Ejidal Tezoquipa">Camino al Tanque Ejidal Tezoquipa</option>
-                                                <option value="Camino a El Dendho">Camino a El Dendho</option>
-                                                <option value="Camino a El Tablón">Camino a El Tablón</option>
-                                                <option value="Camino a Bojay">Camino a Bojay</option>
-                                                <option value="Camino Parcelario Tezoquipa">Camino Parcelario Tezoquipa</option>
-                                                <option value="Cerrada Tezoquipa">Cerrada Tezoquipa</option>
-                                                <option value="Cerrada Hidalgo">Cerrada Hidalgo</option>
-                                                <option value="Cerrada Morelos">Cerrada Morelos</option>
-                                                <option value="Cerrada Juárez">Cerrada Juárez</option>
-                                                <option value="Cerrada del Pozo">Cerrada del Pozo</option>
-                                                <option value="Privada Las Flores">Privada Las Flores</option>
-                                                <option value="Privada San José">Privada San José</option>
-                                                <option value="Privada El Cerrito">Privada El Cerrito</option>
-                                                <option value="Barrio Centro, Tezoquipa">Barrio Centro, Tezoquipa</option>
-                                                <option value="Barrio El Cerrito, Tezoquipa">Barrio El Cerrito, Tezoquipa</option>
-                                                <option value="Barrio La Loma, Tezoquipa">Barrio La Loma, Tezoquipa</option>
-                                                <option value="Barrio Abajo, Tezoquipa">Barrio Abajo, Tezoquipa</option>
-                                                <option value="Barrio Arriba, Tezoquipa">Barrio Arriba, Tezoquipa</option>
-                                                <option value="Colonia Ejidal Tezoquipa">Colonia Ejidal Tezoquipa</option>
-                                                <option value="Zona Centro Atitalaquia">Zona Centro Atitalaquia</option>
-                                            </optgroup>
-                                        </select>
-                                        <button type="button" onclick="locateTezoquipaAtitalaquiaStreet()" title="Ubicar calle en Tezoquipa, Atitalaquia" class="bg-deep hover:bg-[#14497b] text-white px-3.5 py-2.5 rounded-2xl text-sm transition shrink-0 flex items-center justify-center shadow-sm">
-                                            <i class="fa-solid fa-magnifying-glass-location"></i>
-                                        </button>
-                                    </div>
-                                    <p id="err-landingLeakStreetSelect" class="hidden text-[10px] text-rose-600 font-bold leading-tight"><span></span></p>
-
-                                    <input type="text" id="landingLeakHouseRef" onkeydown="handleEnterLeakNext(event, 'landingLeakDesc', null)" oninput="this.value=this.value.toUpperCase()" placeholder="Número de casa o esquina (Ej. #104 o ESQ. HIDALGO)" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3.5 py-2 text-xs font-bold uppercase text-[#4A4A4A] focus:outline-none focus:border-deep transition">
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-2">
-                                    <div>
-                                        <label class="block text-[11px] font-semibold text-[#4A4A4A] mb-1">Latitud GPS</label>
-                                        <input type="text" id="landingLeakLat" readonly placeholder="Automático" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-deep font-mono font-bold">
-                                    </div>
-                                    <div>
-                                        <label class="block text-[11px] font-semibold text-[#4A4A4A] mb-1">Longitud GPS</label>
-                                        <input type="text" id="landingLeakLng" readonly placeholder="Automático" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-deep font-mono font-bold">
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs font-bold text-[#4A4A4A] mb-1">Descripción de la Fuga / Falla <span class="text-rose-500">*</span></label>
-                                    <textarea id="landingLeakDesc" rows="2" required placeholder="Detalla el desperdicio, fuga en toma o tubería rota..." class="w-full bg-[#F4F4F4] border border-slate-200 rounded-2xl px-3.5 py-2 text-xs text-[#4A4A4A] focus:outline-none focus:border-deep"></textarea>
-                                    <p id="err-landingLeakDesc" class="hidden text-[10px] text-rose-600 font-bold mt-0.5 leading-tight"><span></span></p>
-                                </div>
-
-                                <div id="landingLeakGeneralError" class="hidden text-[11px] text-rose-600 font-bold text-center bg-rose-50 border border-rose-200 p-2 rounded-xl">
-                                    <i class="fa-solid fa-triangle-exclamation mr-1"></i> Revisa los campos marcados en rojo.
-                                </div>
-
-                                <button type="submit" class="w-full bg-salmon hover:bg-[#e66c59] text-white font-bold py-3 rounded-2xl transition shadow-md shadow-salmon/25 flex items-center justify-center gap-2 text-xs">
-                                    <i class="fa-solid fa-paper-plane"></i>
-                                    Enviar Reporte a Cuadrilla
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-7 bg-white border border-slate-200 rounded-3xl p-5 flex flex-col space-y-4 shadow-md">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
-                            <div>
-                                <h3 class="text-lg font-bold text-deep flex items-center gap-2">
-                                    <i class="fa-solid fa-earth-americas text-sky"></i>
-                                    Mapa Satelital de Tezoquipa, Atitalaquia, Hgo.
-                                </h3>
-                                <p class="text-xs text-[#4A4A4A]">Selecciona tu calle a la izquierda o haz clic directo en el mapa para marcar la fuga.</p>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <button onclick="openStreetViewAtMapCenter('landing')" class="text-xs bg-salmon hover:bg-[#e66c59] text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
-                                    <i class="fa-solid fa-street-view"></i> Entrar a la Calle (360°)
-                                </button>
-                                <button onclick="recenterMapInstance('landing')" class="text-xs bg-slate-100 hover:bg-slate-200 text-deep font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
-                                    <i class="fa-solid fa-crosshairs"></i> Tezoquipa
-                                </button>
-                                <button onclick="toggleMapTileLayer('landing')" class="text-xs bg-sky/20 hover:bg-sky/30 text-deep font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
-                                    <i class="fa-solid fa-layer-group"></i> Satélite / Mapa
-                                </button>
-                            </div>
-                        </div>
-
-                        <div id="landingGisMap" class="w-full h-[465px] rounded-2xl relative z-10 border border-slate-200"></div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-4 text-xs text-[#4A4A4A] px-2">
-                            <div class="flex items-center gap-4">
-                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-deep"></span> Pozo</span>
-                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky"></span> Tanque</span>
-                                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-salmon"></span> Fuga Reportada</span>
-                            </div>
-                            <div id="landingCoordinatesDisplay" class="font-mono text-deep font-bold">Tezoquipa, Atitalaquia: 20.0645, -99.2185</div>
+                            <p class="text-xs text-[#4A4A4A] mt-1">Inicia sesión en tu cuenta ciudadana para enviar reportes directos.</p>
                         </div>
                     </div>
                 </div>
@@ -1130,7 +891,7 @@
                                     <h3 class="text-lg font-black text-deep flex items-center gap-2">
                                         <i class="fa-solid fa-droplet-slash text-salmon"></i> Reportes Ciudadanos de Fugas
                                     </h3>
-                                    <p class="text-xs text-[#4A4A4A]">Incidencias reportadas desde el inicio y el mapa GIS público.</p>
+                                    <p class="text-xs text-[#4A4A4A]">Incidencias reportadas desde el mapa GIS ciudadano.</p>
                                 </div>
                                 <span class="px-2.5 py-1 bg-salmon/20 text-salmon font-bold rounded-full text-xs" id="adminLeaksCountBadge">1 Activo</span>
                             </div>
@@ -1576,15 +1337,10 @@
                 <p class="text-xs text-[#4A4A4A]">Acceso restringido únicamente para personal autorizado de HIDROZEN Tezoquipa.</p>
             </div>
 
-            <div class="bg-sky/10 border border-sky/30 p-3 rounded-2xl text-xs text-deep text-center font-medium">
-                <strong>Credenciales de Demostración:</strong><br>
-                Usuario: <code class="text-salmon font-bold">admin</code> | Contraseña: <code class="text-salmon font-bold">admin123</code>
-            </div>
-
             <form id="formLogin" onsubmit="handleAdminLoginSubmit(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-[#4A4A4A] mb-1">Usuario Administrativo</label>
-                    <input type="text" id="loginUsername" required placeholder="admin" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-[#4A4A4A] focus:outline-none focus:border-deep">
+                    <input type="text" id="loginUsername" required placeholder="Ingresa tu usuario" class="w-full bg-[#F4F4F4] border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-[#4A4A4A] focus:outline-none focus:border-deep">
                 </div>
 
                 <div>
